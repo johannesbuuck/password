@@ -1,0 +1,2412 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<!-- https://css-tricks.com/emoji-as-a-favicon/ -->
+<link id="favicon" rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔒</text></svg>">
+<title>Password</title>
+
+<style>
+    body {background-color: #ccc;}
+    #password {background-color: #eee; border-radius: 8px; border: 2px solid #999; margin-bottom: 5px;}
+    .hint {margin-left: 10px; margin-top: 3px; display: inline-block;}
+    .link_button {cursor: pointer; background-color: #ccc; border: none; color: blue; cursor: pointer; margin:0; padding:0;}
+    .progress_bar {width: 100vw; margin:0; padding:0;}
+    .progress_bar > div {width: 60%; background-color: #777; margin: 0; padding: 0; border-radius: 5px;}
+    .progress_bar > div > div {height: 30px; background-color: green; background-image: linear-gradient(to right, forestgreen, limegreen); line-height: 30px; color: white; margin: 0; padding: 0; border-radius: 5px;}
+</style>
+
+</head>
+<body>
+
+<script>
+
+    // #region     Start
+
+    var cheet = false;
+
+    var numUnlocked = 0;
+    var valid = true;
+    var won = false;
+
+    var old_password = "";
+    var invalid = false;
+
+    var selection_start = 0;
+    var selection_end = 0;
+    var selection_start_backup = 0;
+    var selection_end_backup = 0;
+
+    function using(char) {
+        return char.charCodeAt(0) != 65039;
+    }
+
+    function len(text) {
+        var num = 0;
+        for (char of text) {
+            if (using(char)) {
+                num++;
+            }
+        }
+        return num;
+    }
+
+    var encryptions;
+    var decryptions;
+
+    function encrypt(text) {
+        for (let encryption of encryptions) {
+            text = encryption(text);
+        }
+        return text;
+    }
+
+    function decrypt(text) {
+        for (let decryption of decryptions) {
+            text = decryption(text);
+        }
+        return text;
+    }
+
+    function to_hex(num) {
+        return num.toString(16).toUpperCase().padStart(4, '0');
+    }
+
+    function to_char(code) {
+        return String.fromCharCode(code);
+    }
+
+    function display_char(char) {
+        if (char == ' ') {
+            return "Space";
+        } else if (char == '\n' || char == '\r') {
+            return "Newline";
+        } else if (char == '\t') {
+            return "Tab";
+        } if (/\s/.test(char)) {
+            return "Whitespace";
+        } else {
+            return "'" + char + "'";
+        }
+    }
+
+    // https://stackoverflow.com/questions/26926994/javascript-check-if-character-is-a-vowel
+    function is_vowel(char) {
+        return /[aeiouyAEIOUY]/.test(char);
+    }
+
+    function is_consonant(char) {
+        return /[bcdfghjklmnpqrstvwxzBCDFGHJKLMNPQRSTVWXZ]/.test(char);
+    }
+
+    // https://www.w3schools.com/JS/js_random.asp
+    function get_random_integer(min, max) {
+        return Math.floor(Math.random() * (max - min) ) + min;
+    }
+
+    // https://www.geeksforgeeks.org/check-a-number-is-prime-or-not-using-javascript/
+    function is_prime(num) {
+        if (num < 2 || (num % 2 == 0 && num != 2)) {
+            return false;
+        }
+
+        for (let i = 3; i * i <= num; i += 2) {
+            if (num % i === 0) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // #endregion
+
+    // #region     Numbers
+
+    var numbers;
+
+    function set_prime() {
+        for (let i = 0; i < 10; i++) {
+            if (numbers[i] != 0) {
+                while (!is_prime(numbers[i])) {
+                    numbers[i]++;
+                }
+            }
+        }
+    }
+
+    // https://calculat.io/en/number/digit-of-pi
+    // https://www.piday.org/million/
+    const pi_digits = "56340866555282658136000816463334525449484505955566705163107708872505206626022560573629214451674721138860169162930054205124206415555272401945587359509752625533729093899907528808524234255268789623261274535575780817153091024596353553948147627719691641984261118275886258905804366154875620681637434080047600164419843802937341468286777176160414285412606425641580937439615912924271363136731776124458993385917773061133298846655245748283492523119458706998912381060083820227026598562576333919033672940001264290699668384238179436127469866593189619045322223293603166329601494368718280932743049152389322562551911147300753148128807206426842226981136185520154479808760107287609450269249454061487952597780986360069669101377814123490020686919838926415376722551768749515204014883031204113020227806459645894805871377996768873493918703798214391672064590869651897225691698509990310203096657363301877215791078781426445725617411584185877699635635291576611517161175561912146377213801136522636271278503521453330658424042719346570805618056428626998831932727372468508080637253458677431435647134329913610845871145670176806024156398745240385833637939835633934944595030714427694213921659335151610028068260018621710802758990916345462460226985867174542310977297306019504557502121786672926863366512580710505001747213369207269807192779063301291903342918220130117130206861246373615361763948055611226790359599834582073680303215605083664016691546402608726050665198490757496212963311920460864247010599662752040679908521111887393952622217171839456743584366250259407567787455206883177021018226392892933319946189556214339398753777418233490776385599354008719353215578106343492646921668019730695877934717222544807911811119639263927648001235177257192747883057839711366906064552543319190322289193609549718432491009045406627292385027405633838548590188268149435843645843980262611116171765842816097957652506787611795116323992635170032619534150929750055340488664096583519165979491935086348821926159814484369243754556511220419480552682307533247697408847277874354523592721088040526258353686891993198446098971608446742636735916800552847863406269127172173171756061677171463475561619807884390311358477716426051047474576636143832085499367219745739979786652277503539806189140888838590932137437527203362302578779561047292856386085130915778464960008736333920310489778169199045483721157693261472210169373395677086569137611108691532783540556894860507108229542480918055808095852840667352878148038653802146646757143896547580860434512955393551309586932110862993111060583993942496576010657495240264494636552444240730599036528490896664804046794551760568902763171719187687277257489033656717785638232165305692129115050326412815732707501138355197893094089107488034261090882741413711940912309437167869613636072477657104623486150406068547046457718789166038214014347509730536910311084407969550456237753811982755215952136501877563397073543958012047196601951288251054503317305162163410905181922605255463122643553225929574757288200162627080823604244459035813619904596044916754037553727206181988999514777161493276079799935405323179303743527584995426817187213747300025933561536192111129261638916218469566956203356497059650933237168855187842033304180750306650556062517416050526233166409192522382588709552189028812957505217116559791713082534046084330797746547688166691968144768973284839179217767764271032151745244795073588076328905416731603181192610241700381775659611825654152518096798760261634301727837032796173292508134704765485765605901072767352138545982768929873329758329944685365659919272027231284196896663259359477266722350011371950264673084492628609598526205224095218223592003147069826977926672250423655929192492054350354442390940880576201050465309269773134941085727997638011304927973986558419898876583320159334396104687507963520178472987317304408427266965840609618054654656319302505014959888401925085596318809233280147303879129195795825101292043776533474108918075807247127240276166629686262222231660704487522921471507146159607733512382721669154552729130788761367040033447710520770059428997271177365919242991321208097064896312558843911944264248345550207274615226720992564456528346798994906603417413684761557731344073469800379804214122671320372465321073217357376049193206275564676654903913028689978015277912027247510532924595527398642066245295718008680915733555397019651293100483231470413504942935965118265724049820443139756703147053709850613146155991545967908038206332711270539764389461306833524669156764448058479053185626495783935454683629709750886407255782366929906508127064320767425390436885713810940745855659674181134810267297801287659770581626728457561593281266064575328698356754169437335171869154494298039532809562532967176474278419217105496385341428321986214861895267914830400454230243724462494276958818851304787948051509240221847272687432602896204859856831807437521486290992133913992180695380744363471106230210202399080166428312197903931088989028681277449139877816012369634935383790483373886164973988642408564038860012173560371256630282419328441393715260355025536500684691379951253301570881693176198059576609611328145362486381437470813760997339279340713871021835604437946559576321085972638056113173862779961866282810658000636060566965160500275463200064283833990047068610621589780135918708023883757689557911171327021871913861244609228509466217880091235664671425284581316883233438617026345453106357326861714173268252109927195832490783232192898048512298230337937859269722693195895033354126067763684519202799011294351329008525896049061348176846124481858634526732494412395033702428955285667455763776548313039154490724174469903334896301032696085126405368878222121462152194238250907818894026435367515689104488568329212836025815748009984583205487653084082425613508935972296031858838858038358185664412153867087676012483101046308447443218801447909336747468844785641481744590912453981032300885920637101563587565164309596112739640158617697813140879507371428831776043668981962641347500697194056519504550516774239794019689986252789008523744580732886706974177396357254506098542345678985204250732286070942026394841828669256606166544407204577568393932312265407812478316668801803018422504520053551868684850558453085253849754261205794305353308074775082649608852944557278500344139558937933505118403022529870616291505964225999600585648957233653179869136696994427866578912525684626041479811086568557173907213307893310852590333311371858772870349262790271567329168662716674908199318258316683282850015757078016119316922193151475493775515980465409283999109493742010371708560860588178544900570410413604043513764246899815268060925540112346532950434918053747735616666710469298309567892031648206393173922124840551203478063211131681337322406321645541558823784609194273808850283831236226654974430055809989829957425843235376429863146563505528356047709075747328263677043963097923465629794934456641396085146437130393213677421247090445272154068792154263064259726029201899465529811514261260490076386714173023572727683904155972345066669386646058829201247114417883178223482153389187605836327618181943322769555311258190484751746290562001346899644071619823205434718461102051131555093022682510749199014960817856260510885903658474515037638491513400032951639910621924055728300810352176197961683221398169240835763955621165712611219290508716325525855864961663825419359148218187619592329205699550637645818268557522115278701180299433546741536276207749785405413330313633542368241010846476374906388527984149007646469764854009479635895497546144813763697059163569983681198752505479306935320757076678014844770142471624190816682249007420711186488154772891718653596776539579933503342728214605416964960098470697958559264304287036366471307131478233061157641991322242064609989883076268583605552740990478467610760424178421506285175573529996478625529542836742987066457943375801014074021161861448432976574426342852870477855630830963143527878304194501970294657577773281674685808745393160393725331589928057943463140873586086177882633492774615118491165513068184671367734882334108513640394793920887688633633946138235834479408156961091429387734713893423773619109646056424447477908207604966027135616895410644483213659808293890972961891211834291490616389638610693752089534688398334446718982124347807238740745769755450743684674713502485881839966556819634452881194183317263682505061186490039412552057457120360355780251419043526718372192138482990580322469584243231589844325103965443535053543229216747040778614684859762557446153511880031430569954927847167454497269761283933251838197222328360707522781292813010656941262948730634268837338181742170608647548276394242391402753218042951903411635170469807423351556057857562450999253201787499636640473477038985587306507603870997731843128109897898820854355955094325390237189521682023344245572575307879263398550901645594237339662522335164875058955694217297244895998825089232112034795894154654603037878617591571661398869326873749684730549653293782147564810579380828530053244708050656929422340010959348294614539078890661626402150130735330033192074563726377077099939992288621224324880206263485088853036010723436890136064275814252839878594917997961121963797576519245218670960880921371119775000878159304307293448839309575741592413752859777972918934538505080383198677459002518657917237080857416429715380788406071306868036198241971577476389507253468404569192759531937223702229015580065607604738547359904477996748749969769427137668695533195125337764098587096683863263926164945608684140374568420719405950701743035469182150900466493998551741389385197573121568261622862231881096729747606013028331193716114087472706762558567775119956667486151964912970193318084994109618139296492789360902125354433273750642606242994120327362558244174983450947309453436615907284163193683075719798068231535737155571816122156787936425013887117023275555779302266785803199930810830576307652332050740013939095807901637717629259283764874790177274125678190555562180504876746991140839977919376542320623374717324703369763357925891515260315614033321272849194418437150696552087542450598956787961303311646283996346460422090106105779458151";
+
+    function get_pi_digit(index) {
+        return pi_digits.charAt(index - 990000);
+    }
+    function get_pi_digits(index, num) {
+        return pi_digits.substring(index - 990000, index - 990000 + num);
+    }
+
+    var pi_digit;
+    var pi_digits_string;
+    var pi_string;
+    var digits_sum;
+    var digits_product;
+    var Is_and_1s_array;
+    var Is_and_1s_string;
+
+    function set_numbers() {
+
+        numbers = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+
+        do {
+            if (cheet) {
+                pi_digit = 990000;
+            } else {
+                pi_digit = get_random_integer(990000, 1000000 - 10);
+            }
+            pi_digits_string = get_pi_digits(pi_digit, 3);
+            //console.log(pi_digit + ": " + pi_digits_string);
+            var valid = true;
+            let prev_char = "";
+            for (let char of pi_digits_string) {
+                if (char == '0') {
+                    valid = false;
+                    break;
+                } else if (char == prev_char) {
+                    valid = false;
+                    break;
+                }
+                prev_char = char;
+            }
+        } while (!valid);
+
+        // https://grammarhow.com/st-nd-rd-th/
+        pi_string = (pi_digit) + "th, " + (pi_digit + 1) + "th, and " + (pi_digit + 2) + "th";
+
+        for (let char of pi_digits_string) {
+            numbers[char.charCodeAt(0) - '0'.charCodeAt(0)]++;
+        }
+
+        if (Math.random() < 0.5 || cheet) {
+            if (numbers[1] < 5) {
+                numbers[1] = 5;
+            }
+        } else {
+            if (numbers[1] < 7) {
+                numbers[1] = 7;
+            }
+        }
+
+        set_prime();
+
+        while (numbers[2] + numbers[3] + Math.min(numbers[2], numbers[4]) < 4) {
+            if (cheet) {
+                numbers[2]++;
+            } else {
+                numbers[get_random_integer(2, 5)]++;
+            }
+            set_prime();
+        }
+
+        while (numbers[4] + numbers[6] + numbers[8] + numbers[9] < 3) {
+            if (cheet) {
+                numbers[4]++;
+            } else {
+                switch (get_random_integer(0, 4)) {
+                    case 0:
+                        numbers[4]++;
+                        break;
+                    case 1:
+                        numbers[6]++;
+                        break;
+                    case 2:
+                        numbers[8]++;
+                        break;
+                    case 3:
+                        numbers[9]++;
+                        break;
+                }
+            }
+            set_prime();
+        }
+
+        while (numbers[5] + numbers[7] < 2) {
+            if (cheet) {
+                numbers[5]++;
+            } else {
+                switch (get_random_integer(0, 2)) {
+                    case 0:
+                        if (numbers[5] > 0) {
+                            numbers[7]++;
+                        } else {
+                            numbers[5]++;
+                        }
+                        break;
+                    case 1:
+                        numbers[7]++;
+                        break;
+                }
+            }
+            set_prime();
+        }
+
+        //console.log(numbers);
+        
+        digits_sum = 0;
+        digits_product = 1;
+
+        for (let i = 0; i < 10; i++) {
+            digits_sum += i * numbers[i];
+            digits_product *= i ** numbers[i];
+        }
+
+        Is_and_1s_array = ("I".repeat(5) + "1".repeat(numbers[1])).split('');
+        Is_and_1s_string = "";
+
+        if (cheet) {
+            Is_and_1s_string = Is_and_1s_array.join('');
+        } else {
+            while (Is_and_1s_array.length > 0) {
+                let index = get_random_integer(0, Is_and_1s_array.length);
+                Is_and_1s_string += Is_and_1s_array[index];
+                Is_and_1s_array.splice(index, 1);
+            }
+        }
+        //console.log(Is_and_1s_string);
+
+    }
+    set_numbers();
+
+    //console.log(digits_sum + ", " + digits_product);
+
+
+    // #endregion
+
+
+    // #region     None
+
+    function check_none(text) {
+        return true;
+    }
+
+    function hint_none(text) {
+        return "";
+    }
+
+    function unlock_none(text) {
+        return text;
+    }
+
+    function update_none(text) {
+        return text;
+    }
+
+    // #endregion
+
+    // #region     Lenght
+
+    var min_length = 5;
+
+    function check_length(text) {
+        return len(text) >= min_length;
+    }
+
+    function hint_length(text) {
+        return " " + min_length + " characters long. (" + len(text) + "/" + min_length + ")";
+    }
+
+    // #endregion
+
+    // #region     Uppercase Character
+
+    function check_uppercase(text) {
+        return /[A-Z]/.test(text);
+    }
+
+    // #endregion
+
+    // #region     Lowercase Character
+
+    function check_lowercase(text) {
+        return /[a-z]/.test(text);
+    }
+
+    // #endregion
+
+    // #region     Number
+
+    function check_number(text) {
+        return /[0-9]/.test(text);
+    }
+
+    // #endregion
+
+    // #region     Special Character
+
+    function check_special(text) { // https://stackoverflow.com/questions/32311081/check-for-special-characters-in-string
+        //return /[`!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?~]/.test(text);
+        return /[`@#$%^&*()_+\-=\[\]{};':"\\|<>\/~]/.test(text);
+    }
+
+    // #endregion
+
+    // #region     Whitespace
+
+    function check_whitespace(text) {
+        return /\s/.test(text);
+    }
+
+    // #endregion
+
+    // #region     Punctuation
+
+    var num_punctuation = 0;
+
+    function check_punctuation(text) {
+        num_punctuation = 0;
+        for (char of text) {
+            if (/[!,.?]/.test(char)) {
+                num_punctuation++;
+            }
+        }
+        return num_punctuation >= 5;
+    }
+
+    function hint_punctuation(text) {
+        return " (" + num_punctuation + "/5)";
+    }
+
+    // #endregion
+
+    // #region     Character at Location
+
+    const location_chars = "bcdfghjklmnpqrstvwxz";
+
+    if (cheet) {
+        var location_char = 'q';
+        var char_location = 9;
+    } else {
+        var location_char = location_chars.charAt(Math.floor(Math.random() * location_chars.length));
+        var char_location = get_random_integer(9, 18);
+    }
+
+    function check_location_char(text) {
+        var index = 0;
+        for (char of text) {
+            if (using(char)) {
+                if (index == char_location - 1) {
+                    return char.toLowerCase() == location_char;
+                }
+                index++;
+            }
+        }
+        return false;
+    }
+
+    // #endregion
+
+    // #region     Unicode Character
+
+    const unicode_array = [167, 182, 191, 412, 581, 613, 8252, 8253, 8258, 8263, 8265, 8527, 8586, 8904, 9608, 9635, 10043, 11800];
+    /*for (let code of unicode_array) {
+        document.body.innerHTML += "<p> " + code + ": " + to_hex(code) + ": &#x" + to_hex(code) + "</p>";
+    }*/
+    if (cheet) {
+        var unicode = unicode_array[0];
+    } else {
+        var unicode = unicode_array[Math.floor(Math.random() * unicode_array.length)];
+        //console.log(unicode);
+    }
+
+    function check_unicode(text) {
+        for (let char of text) {
+            if (char.charCodeAt(0) == unicode) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // #endregion
+
+    // #region     Stars
+
+    const STAR = "⭐";
+    var num_stars = 0;
+
+    function check_stars(text) {
+        num_stars = 0;
+        for (let char of text) {
+            if (char == STAR) {
+                num_stars++;
+            }
+        }
+        return num_stars >= 5;
+    }
+
+    function hint_stars(text) {
+        return " (" + num_stars + "/5)"
+    }
+
+    // #endregion
+
+    // #region     Consecutive Characters
+
+    var consecutive_char = "";
+
+    function check_consecutive(text) {
+        consecutive_char = "";
+        var prev_char = "";
+        for (let char of text) {
+            if (using(char)) {
+                if (char == prev_char) {
+                    consecutive_char = char;
+                    return false;
+                }
+                prev_char = char;
+            }
+        }
+        return true;
+    }
+
+    function hint_consecutive(text) {
+        if (consecutive_char.length == 0) {
+            return "";
+        } else {
+            return " (" + display_char(decrypt(consecutive_char)) + ")";
+        }
+    }
+
+    // #endregion
+
+    // #region     Character Pairs
+
+    var repeated_pair = "";
+
+    function check_pairs(text) {
+        const pairs = new Set();
+        var prev_char = "";
+        for (let char of text) {
+            //console.log(char + ": " + char.charCodeAt(0));
+            if (using(char)) {
+                if (prev_char == "") {
+                    prev_char = char;
+                } else if (!/[a-zA-z]/.test(char) && !/[a-zA-z]/.test(prev_char)) {
+                    let pair = prev_char + char;
+                    if (pairs.has(pair)) {
+                        //console.log(pair);
+                        repeated_pair = pair;
+                        return false;
+                    } else {
+                        pairs.add(pair);
+                        prev_char = char;
+                    }
+                } else {
+                    prev_char = char;
+                }
+            }
+        }
+        repeated_pair = "";
+        return true;
+    }
+
+    function hint_pairs(text) {
+        if (repeated_pair == "") {
+            return "";
+        } else {
+            return " (" + decrypt(repeated_pair) + ")";
+        }
+    }
+
+    // #endregion
+
+    // #region     Number of Vowels and Consonant
+
+    var num_vowels = 0;
+    var num_consonants = 0;
+
+    function check_vowels_consonant(text) {
+        num_vowels = 0;
+        num_consonants = 0;
+        for (let char of text) {
+            if (is_vowel(char)) {
+                num_vowels++;
+            } else if (is_consonant(char)) {
+                num_consonants++;
+            }
+        }
+        return num_vowels > num_consonants;
+    }
+
+    function hint_vowels_consonant(text) {
+        return " (" + num_vowels + "/" + num_consonants + ")";
+    }
+
+    // #endregion
+
+    // #region     'I's and '1's
+
+    var current_Is_and_1s_string = "";
+
+    function check_Is_and_1s(text) {
+        current_Is_and_1s_string = "";
+        for (let char of text) {
+            if (char == "I" || char == "1") {
+                current_Is_and_1s_string += char;
+            }
+        }
+        return current_Is_and_1s_string == Is_and_1s_string;
+    }
+
+    function hint_Is_and_1s(text) {
+        if (current_Is_and_1s_string.length > 0) {
+            return " " + Is_and_1s_string + " (" + current_Is_and_1s_string + ")";
+        } else {
+            return " " + Is_and_1s_string;
+        }
+    }
+
+    // #endregion
+
+    // #region     Terms and Conditions
+
+    function check_terms_conditions(text) {
+        return text.toLowerCase().includes("yes");
+    }
+
+    function hint_terms_conditions(text) {
+        return " (yes/no)"
+    }
+
+    // #endregion
+
+    // #region     Different Password
+
+    var original_password = "";
+
+    function check_different(text) {
+        return text != original_password || cheet;
+    }
+
+    function unlock_different(text) {
+        original_password = text;
+        return text;
+    }
+
+    // #endregion
+
+    // #region     Forgot
+
+    var num_forgot = 0;
+
+    function check_forgot(text) {
+        var last_char = "";
+        for (let char of text) {
+            if (using(char)) {
+                last_char = char;
+            }
+        }
+        num_forgot = 0;
+        for (let char of text) {
+            if (using(char)) {
+                if (char == last_char) {
+                    num_forgot++;
+                }
+            }
+        }
+        return num_forgot >= 10;
+    }
+
+    function hint_forgot(text) {
+        return " (" + num_forgot + "/10)";
+    }
+
+    // #endregion
+
+    // #region     Find Emoji
+
+    // https://www.youtube.com/watch?v=gkttVcST8CA
+
+    const emoji_pairs = [["🙂", "🙃"], ["🫤", "😐"], ["😌", "😔"], ["😀", "😄"], ["😀", "😃"], ["😗", "😙"], ["🙁", "😕"], ["😏", "😒"], ["😩", "😫"], ["😢", "😥"], ["😈", "👿"], ["🧒", "👦"]];
+
+    var find_emoji = emoji_pairs[0][0];
+    var hide_emoji = emoji_pairs[0][1];
+
+    function pick_random_emojis() {
+        if (cheet) {
+            return;
+        }
+        var emoji_pair = emoji_pairs[Math.floor(Math.random() * emoji_pairs.length)];
+        if (Math.random() > 0.5) {
+            find_emoji = emoji_pair[0];
+            hide_emoji = emoji_pair[1];
+        } else {
+            find_emoji = emoji_pair[1];
+            hide_emoji = emoji_pair[0];
+        }
+    }
+
+    pick_random_emojis();
+
+    function check_find_emoji(text) {
+        return !text.includes(hide_emoji);
+    }
+
+    function hint_find_emoji(text) {
+        return " " + hide_emoji.repeat(3) + "👀";
+    }
+
+    function unlock_find_emoji(text) {
+        if (cheet) {
+            return text;
+        }
+        var randPos = Math.floor(Math.random() * 1000);
+        return text + hide_emoji.repeat(randPos) + find_emoji + hide_emoji.repeat(999 - randPos);
+    }
+
+    function update_find_emojis(text) {
+        if (!text.includes(find_emoji)) {
+            text = text.replaceAll(hide_emoji, "");
+            pick_random_emojis();
+            text = unlock_find_emoji(text);
+        }
+        return text;
+    }
+
+    // #endregion
+
+    // #region     Number of Vowels
+
+    var not_multiple_vowel = "";
+
+    function check_vowels(text) {
+        const vowel_nums = new Map();
+        for (let char of text) {
+            char = char.toUpperCase();
+            if (is_vowel(char)) {
+                if (vowel_nums.has(char)) {
+                    vowel_nums.set(char, vowel_nums.get(char) + 1);
+                } else {
+                    vowel_nums.set(char, 1);
+                }
+            }
+        }
+        not_multiple_vowel = "";
+        for (const [char, num] of vowel_nums) {
+            if (num == 1) {
+                not_multiple_vowel = char;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function hint_vowels(text) {
+        if (not_multiple_vowel == "") {
+            return "";
+        } else {
+            return " (" + not_multiple_vowel + ")";
+        }
+        return " " + min_length + " characters long. (" + len(text) + "/" + min_length + ")";
+    }
+
+    // #endregion
+
+    // #region     Prime Number Characters
+
+    var not_prime_char = "";
+    var not_prime_num = 0;
+
+    function check_prime_char_num(text) {
+        const char_nums = new Map();
+        for (let char of text) {
+            if (using(char)) {
+                if (char_nums.has(char)) {
+                    char_nums.set(char, char_nums.get(char) + 1);
+                } else {
+                    char_nums.set(char, 1);
+                }
+            }
+        }
+        not_prime_char = "";
+        not_prime_num = 0;
+        for (const [char, num] of char_nums) {
+            if (!is_prime(num)) {
+                not_prime_char = char;
+                not_prime_num = num;
+                return false;
+            }
+        }
+        return true;
+    }
+
+    function hint_prime_char_num(text) {
+        if (not_prime_num == 0) {
+            return "";
+        } else {
+            return " (" + display_char(decrypt(not_prime_char)) + ": " + not_prime_num + ")"
+        }
+    }
+
+    // #endregion
+
+    // #region     Four Letter Words
+
+    // https://stackoverflow.com/questions/31025502/how-can-i-switch-word-wrap-on-and-off-in-visual-studio-code
+    // alt - z
+
+    // https://scrabble.collinsdictionary.com/word-lists/four-letter-words-in-scrabble/
+    // https://stackoverflow.com/questions/6259515/how-can-i-split-a-string-into-segments-of-n-characters
+    const four_letter_words = new Set("aahsaalsabacabasabbaabbeabbsabedaberabetabidableablyabriabutabyeabysacaiaccaacedaceracesacheachyacidacmeacneacreacroactaactsacyladawaddsaddyaditadosadryadzeaeonaeroaeryaescafaraffyafroagaragasagedageeagenageragesaggyaghaaginagioagluaglyagmaagogagonagroagueahedahemahisahoyaiasaidaaideaidsaigaailsaimsaineainsairnairsairtairyaitsaituajarajeeajisakasakedakeeakesakinalaealanalapalaralasalayalbaalbealbsalcoalecaleealefalesalewalfaalgaalgoalifalitalkoalkyallsallyalmaalmealmsalodaloealooalowalpsalsoaltoaltsalumalusamahamasamboamenamesamiaamidamieaminamiramisamlaammoamokampsamusamylanalanananasanceandsanesanewangaanilanisankhannaannoannsanoaanonanowansaantaanteantiantsanusapayapedaperapesapexapodaposappsapseapsoaptsaquaarakarararbaarbsarcharcoarcsardsareaaredaregaresaretarewarfsarghariaaridariearilarisarksarlearmsarmyarnaarosarowarpaarsearsyartiartsartyarumarvoarylasarasciaseaashyasksaspsatapatesatmaatocatokatomatopatuaauasaufsaughauksaulaauldauneauntauraautoavalavasavelaveravesavidavisavosavowawayawdlawedaweeawesawfyawksawlsawnsawnyawolawryaxalaxedaxelaxesaxilaxisaxleaxonayahayesayinayreayusazanazonazymbaalbaasbabababebabubabybachbackbacsbadebadsbaelbaesbaffbaftbaghbagsbahtbahubailbaitbajubakebaldbalebalkballbalmbalsbalubamsbancbandbanebangbanibankbansbantbaosbapsbapubarbbardbarebarfbarkbarmbarnbarpbarsbasabasebashbaskbassbastbatebathbatsbattbaudbaukbaurbawdbawkbawlbawnbawrbawsbayebaysbaytbazzbeadbeakbealbeambeanbearbeatbeaubeckbedebedsbedubeefbeenbeepbeerbeesbeetbegobegsbeinbellbelsbeltbemabendbenebenibenjbensbentberebergberkbermbestbetabetebethbetsbevybeysbhaibhatbhelbhutbiasbibbbibebibsbicebidebidibidsbienbierbiffbigabiggbigsbikebilebilkbillbimabindbinebingbinkbinsbiogbiosbirdbirkbirlbirobirrbisebishbiskbistbitebitobitsbittbizeblabbladblaeblagblahblamblatblawblayblebbledbleebletblewbleyblinblipblitblobblocblogblotblowblubbludblueblurboabboakboarboasboatbobabobobobsbockbodebodsbodyboepboetboffbogsbogybohobohsboilboisbokebokoboksbolaboldbolebollboloboltbomabombbonabondbonebongbonkbonyboobboohbookboolboomboonboorboosbootbopobopsborabordboreborkbormbornborsbortboshboskbossbotabotebothbotsbottboukbounboutbowlbowrbowsboxyboyfboygboyoboysbozobradbraebragbrakbranbrapbrasbratbrawbraybredbreebreibrenbrerbrewbreybriebrigbrikbrimbrinbriobrisbritbrodbrogbroobrosbrowbrrrbruhbrusbrutbruvbruxbuatbubabubobubsbububuckbudabudibudobudsbuffbufobugsbuhlbuhrbuikbujobukebulbbulkbullbumfbumpbumsbunabundbungbunkbunnbunsbuntbuoyburaburbburdburgburkburlburnburpburrbursburybushbuskbussbustbusybutebutsbuttbuysbuzzbydebyesbykebyrebyrlbytecaascabacabscacacackcadecadicadscafecaffcafscagecagscagycaidcaincakecakycalfcalkcallcalmcalocalpcalscalxcamacamecamicamocampcamscanecangcanncanscantcanycapacapecaphcapicapocapscarbcardcarecarkcarlcarncarpcarrcarscartcasacasecashcaskcastcatecathcatscaufcaukcaulcaumcaupcavacavecavycawkcawscayscazhceascecacedecediceesceilcellcelsceltcenscentcepecepscerecerocertcesscetechadchaichalchamchaochapcharchaschatchavchawchaychefchemcherchewchezchiachibchicchidchikchinchipchischitchivchizchocchogchonchopchouchowchubchugchumchurchutciaocidecidscielcigscillcinecinqcioncirecirlcistcitecitocitscitycivecladclagclamclanclapclatclawclayclefclegclemclewclipclitclodclogclonclopclotclouclowcloyclubcluecoalcoatcoaxcobbcobscocacochcockcococodacodecodscoedcoffcoftcogscohocoifcoilcoincoircoitcokecokycolacoldcolecollcolscoltcolycomacombcomecommcompcomscondconeconfconiconkconnconsconycoofcookcoolcoomcooncoopcooscootcopecopicopscopycordcorecorfcorkcormcorncorscorycosecoshcosscostcosycotecothcotscottcoupcourcovecowkcowlcowpcowscowycoxacoxycoyscozecozycrabcragcramcrancrapcrawcraycredcreecremcrewcriacribcrimcriscritcroccrogcroncropcrowcrudcruecruscruxcubecubscuckcudscuedcuescuffcuifcuitcukecullculmcultcumscuntcupscurbcurdcurecurfcurlcurncurrcurscurtcushcuskcuspcusscutecutscwmscyancymacymecystcyteczardaaldabsdacedackdadadadodadsdaesdaffdaftdagsdahldahsdaisdaksdaledalidalsdaltdamedamndampdamsdangdankdansdantdapsdarbdaredargdaridarkdarndartdashdatadatedatodaubdauddaurdautdavydawddawkdawndawsdawtdaysdazedeaddeafdealdeandeardeawdebedebsdebtdeckdecodeeddeekdeemdeendeepdeerdeesdeetdeevdefidefodeftdefydegsdegudeiddeifdeildekedeledelfdelidelldelodelsdeltdemedemodemydenedenidensdentdenydepsderedermdernderoderpdervdesideskdeusdevadevidevodevsdewsdewydexydeysdhakdhaldholdhowdialdibsdicedichdickdictdidodidydiebdieddieldiesdietdiffdifsdigsdikadikedilldimedimpdimsdinedingdinkdinodinsdintdioldipsdiptdiredirkdirldirtdisadiscdishdiskdissditaditeditsdittditzdivadivedividivodivsdixidixydiyadjindoabdoatdobedobsdobydockdocodocsdocudodododsdoekdoendoerdoesdoffdogedogsdogydohsdoitdojodoledolldolsdoltdomedomsdomydonadonedongdonsdoobdookdooldoomdoondoordoosdopadopedopsdopydorbdoredorkdormdorpdorrdorsdortdorydosadosedoshdossdostdotedothdotsdotydoucdoukdoumdoundoupdourdoutdouxdovedowddowfdowldowndowpdowsdowtdoxxdoxydoysdozedozydrabdracdraddragdramdrapdratdrawdraydreedregdrekdrewdreydribdripdropdrowdrubdrugdrumdrysdsosduaddualduanduardubsduceduciduckductdudedudsduedduelduesduetduffdugsduitdukadukeduledulldulydumadumbdumpdunedungdunkdunsduntduosdupedupsduraduredurndurodurrdushduskdustdutydwamdyaddyeddyerdyesdykedynedzhodzoseachealeeanseardearlearnearseaseeasteasyeatheatseauseauxeaveebbsebonecadecceeccoecheechoechtecodecosecruecuseddoeddyedgeedgyedhsediteecheeeweelseelyeeryeevneffseftsegadegalegereggseggyegisegmaegosehedeideeikseildeinaeineeishekedekesekkaelaneldselfselhielksellselmselmyelseeltsemesemeuemicemiremitemmaemmyemosemptemusemydemysendsenesenewengsenolenowentsenufenvyeoaneonseorlepeeephaepiceposeraseredereserevergoergserhuericerkserneernseroserrsersteruveseseskyesneespyesseestsetasetatetchetenetheethseticetnaetuieugeeugheukseuoieuroeveneverevesevetevilevoeevosewerewesewksewtsexamexecexedexesexitexonexpoexuleyaseyedeyeneyereyeseyneeyoteyraeyreeyryfaanfaasfabsfacefactfadefadofadsfadyfafffagsfahsfaikfailfainfairfaixfakefallfalxfamefamsfandfanefangfankfanofansfapsfardfarefarlfarmfarofarsfartfashfastfatefatsfaunfaurfautfauxfavafavefavsfawnfawsfaysfazefealfearfeatfeckfedsfeebfeedfeelfeenfeerfeesfeetfegsfehmfehsfeisfellfeltfemefemsfendfenifensfentfeodferefermfernfessfestfetafetefetsfettfeudfeusfewsfeysfiarfiatfibsficeficofidofidsfieffierfifefififigofigsfikefikyfilafilefilkfillfilmfilofilsfindfinefinifinkfinofinsfiqhfirefirkfirmfirnfirsfiscfishfiskfistfitsfittfivefixtfizzflabflagflakflamflanflapflatflawflaxflayfleafledfleeflegflewflexfleyflicflimflipflirflitflixflobflocfloeflogflopflorflowfloxflubflueflusfluxfoalfoamfobsfocifoenfoesfogsfogyfohnfoidfoilfoinfoldfolkfolxfondfonefonsfontfoodfoolfoosfootfopsforaforbfordforeforkformfortfossfoudfoulfourfousfowlfoxyfoysfozyfrabfraefragfrapfrasfratfraufrayfreefretfribfrigfrisfritfrizfroefrogfromfrosfrowfrugfubsfucifuckfudsfuelfufffugsfugufujifullfumefumsfumyfundfungfunkfunsfurlfurrfursfuryfuscfusefuskfussfustfutzfuzefuzzfycefykefylefyrdgabsgabygachgadegadigadsgaedgaengaesgaffgagagagegagsgaidgaingairgaitgajogaksgalagalegallgalsgamagambgamegampgamsgamyganeganggankgansgantgaolgapegapogapsgapygarbgaregarigarsgartgashgaspgastgategathgatsgaudgaumgaungaupgaurgausgavegawdgawkgawpgawsgaysgazegazygealgeangeargeatgeckgedsgeedgeekgeepgeesgeezgeitgeldgelsgeltgemsgenagenegensgentgenugeosgeregermgersgertgestgetagetsgeumghatgheeghisgibegibsgidsgiedgiengiesgifsgiftgigagigsgilagildgillgiltgimpgingginkginnginsgiosgipsgirdgirlgirngirogirrgirtgismgistgitegitsgivegizzgjusgladglamgledgleegleggleiglengleygliaglibglidglimglitglobglomglopglowglueglugglumglutgnargnatgnawgnowgnusgoadgoafgoalgoasgoatgobigobogobsgobygodsgoelgoergoesgoeygoffgogogojigoldgolegolfgolpgonegonggonkgonsgoodgoofgooggookgoolgoongoopgoorgoosgoragoregorigormgorpgorsgorygoshgossgothgoukgoutgovsgowdgowfgowkgowlgowngrabgradgramgrangratgravgraygreegrengrewgrexgreygridgriggrimgringripgrisgritgrizgroggrokgrotgrowgrrlgrubgruegrumguacguanguargubsguckgudeguesguffgugaguidgulagulegulfgullgulpgulsgulygumpgumsgunggunkgunsgupsgurlgurngursgurugushgustgutsguvsguysgyalgyangybegympgymsgynogynygypogypsgyregyrigyrogytegyvehaafhaarhabuhackhadehadjhadshaedhaemhaenhaeshaethaffhafthagghagshahahahshaikhailhainhairhajihajjhakahakehakuhalehalfhallhalmhalohalthamehamshandhanghankhanthaoshapshapuhardhareharkharlharmharnharoharpharthashhaskhasphasshasthatehathhatshaudhaufhaulhaunhauthavehawkhawmhawshayshazehazyheadhealheaphearheathebehechheckheedheelhefthehsheidheilheirheldhelehellhelmhelohelphemehemphemshendhenshenthepsheptherbherdhereherlhermhernherohersheryhesphesthetehethhetshewnhewsheyshickhidehiedhieshighhikehilahildhilihillhilthimshindhinghinshinthioihipshipthirehishhisnhisshisthitshivehiyahizzhmmmhoarhoashoaxhobohobshockhodshoedhoerhoeshogghoghhogshohahohshoikhoishokahokehokiholdholeholkholmholoholpholsholtholyhomahomehomohomshomyhondhonehonghonkhonshoodhoofhookhoonhoophoorhoothopehopshorahorehorkhornhorshosehosshosthotehotshoufhourhouthovehowehowfhowkhowlhowshoyahoyshubshuckhuedhuerhueshuffhugehugshugyhuhuhuiahuichuishulahulehulkhullhumahumfhumphumshunghunhhunkhunshunthupshurlhurthushhuskhusohusshutshwanhwylhyedhyenhyeshykehylahylehymnhypehypohypshyteiambibexibisicedicericesichsicksickyiconideaideeidemidesidleidlyidolidyliffyigadiggsigluikanikatikonileailexiliailkailksillsillyimamimidimmaimmyimpiimpsinbyinchindyinfoingoingsiniainksinkyinlyinnsinrointiintointsionsiotairediresiridirisirksironisbaisitisleismsisnaisositasitchitemiureiwisixiaizarjaapjabsjackjadejafajagajaggjagsjailjakejaksjambjamsjanejannjapejapsjarkjarljarpjarsjaspjassjasyjatojaukjaupjavajawsjaxyjaysjazyjazzjeanjeatjedijeedjeeljeepjeerjeesjeezjefejeffjehujelljeonjerkjessjestjetejetsjeuxjiaojibbjibejibsjiffjigsjilljiltjimpjinkjinnjinsjinxjirdjismjivejivyjizzjobejobsjockjocojoesjoeyjogsjohnjoinjokejokyjolejolljolsjoltjomojongjookjorsjoshjossjotajotsjoukjourjowljowsjoysjubajubejucojudojudsjudyjugajugsjujujukejukujumpjunkjupejurajurejuryjustjutejutsjuvejynxkaalkaaskabskackkadekadikaedkaeskafskagokagukaidkaiekaifkaikkailkaimkainkaiskakakakikakskalekalikamakamekamikanakanekangkanskantkaonkapakaphkapukarakarkkarnkarokartkatakatikatskavakawakawskayokayskazikbarkeaskebskeckkedskeefkeekkeelkeenkeepkeetkefskegskeirkekskellkelpkeltkembkempkenokenskentkepikepskeptkerbkerfkernkerokeshkestketaketeketoketskewlkeyskhafkhankhatkhetkhiskhorkhudkibekickkidskiefkierkievkiffkifskildkillkilnkilokilpkiltkinakindkinekingkinkkinokinskipekippkipskirkkirnkirskishkisskistkitekithkitskivakiwiklapklikknagknapknarkneeknewknitknobknopknotknowknubknurknutkoankoapkoaskobokobskoelkoffkohakohlkoiskojikokakolakolokondkonkkonskookkophkopskorakorekorikorokorskorukosskotokowskrabkraikraykrisksarkudokudukuehkueskufikuiakukukulakunakunekurikurukutakutikutukuzukvaskyakkyarkyatkybokyeskylekyndkynekypekytekyuslabslacelacklacslacyladeladsladylaerlagslahslaiclaidlaiklainlairlakelakhlakylalllamalamblamelamplamslanalandlanelanglanklantlanxlapslardlarelarilarklarnlarslaselashlasslastlatelathlatilatslatulaudlauflavalavelavslawklawnlawslayslazelazolazyleadleafleaklealleamleanleaplearleasleatlechledeleedleekleepleerleesleetleftlegslehrleirleislekelekslekulemelendlenglenolenslentlepsleptlerelerplesslestletsleudlevalevelevolevslevylewdlewkleysliarliaslibslicelichlicklidolidsliedlieflienlierlieslieulifeliftligslikelillliloliltlilylimalimblimelimnlimolimplimylindlinelinglinklinnlinolinslintlinylionlipalipelipolipsliralirelirilirklisklisplistlitelithlitslituliveloadloafloamloanlobelobilobolobslocalochlocilocklocolocslodelodsloftlogelogologslogyloidloinloirlokelolllolzlomalomelonelonglooflookloomloonlooploorlooslootlopelopslordlorelornloryloseloshlosslostlotalotelothlotilotolotsloudlounlouplourlousloutlovelowelownlowplowslowtloysluaulubeluceluckludeludoludslueslufflugelugsluitlukelulllulululzlumalumplumslunalunelunglunklunsluntlunylurelurklurslushlusklustlutelutzluvsluxelweilyamlychlyeslymelymslynelynxlyralyrelyselytemaarmaasmabemacamacemachmackmacsmademadsmaesmagemaggmagimagsmahamaidmaikmailmaimmainmairmakemakimakomaksmalamalemalimallmalmmalsmaltmamamamsmanamandmanemangmanimanomansmanymapsmaramarcmardmaremargmarkmarlmarmmarsmartmarymasamasemashmaskmassmastmasumatemathmatsmattmatymaudmaulmaunmautmawkmawnmawrmawsmaximayamayomaysmazemazymeadmealmeanmeatmechmeckmedsmeedmeekmeermeesmeetmeffmegamegsmeinmelameldmellmelsmeltmemememomemsmendmenemengmenomentmenumeoumeowmercmeremerimerkmerlmesamesemeshmessmetametemethmetsmeusmevemewlmewsmezemezzmhosmibsmicamicemichmicomicsmidimidsmienmiffmiggmigsmihamihimikemildmilemilfmilkmillmilomilsmiltmimeminamindminemingminiminkminomintminxminymipsmiremirimirkmiromirsmirvmirymisemisomissmistmitemittmitymixtmixymizzmnasmoaimoanmoasmoatmobemobomobsmobymochmockmocsmodemodimodsmoermoesmofomogsmohomohrmoilmoitmojomokemokimokomolamoldmolemollmolsmoltmolymomemomimomsmonamongmonkmonomonsmonymoodmooimookmoolmoonmoopmoormoosmootmopemopsmopymoramoremornmorsmortmosemoshmoskmossmostmotemothmotimotsmottmotumouemoupmousmovemowamownmowsmoxamoyamoylmoysmozemozomozzmpoxmuchmuckmudsmuffmuggmugsmuidmuilmuirmulemullmummmumpmumsmumumungmunimunsmuonmuramuremurkmurlmurrmusemushmuskmusomussmustmutemutimutsmuttmuzzmwahmyalmycsmynamythmyxomzeenaamnaannabenabknabsnachnadanadsnaesnaffnaganagsnaifnaiknailnainnalanamenamsnamunanananenangnanonansnaoinaosnapanapenapsnarcnardnarenarknarynatsnavenavsnavynaysnazenazinealneapnearneatnebsnecknedsneedneemneepnefsnegsneifneksnemanemnneneneonnepsnerdnerfnerkneshnessnestnetenetsnettneukneumnevenevinewbnewsnewtnextngainibsnicenicknidenidinidsniedniefniesnifeniffnighnillnilsnimbnimsninenipanipsnirlnishnisinitenitsnixenixynoahnobsnocknodenodinodsnoelnoesnoggnogsnoilnoirnolenollnolonomanomenomsnonanonenongnoninoobnooknoonnoopnopenorinorknormnosenoshnosynotanotenottnoulnounnoupnousnoutnovanowlnownnowsnowtnowynoysnubsnudenuffnugsnukenullnumbnunsnurdnurlnurrnursnutsnyahnyasnyednyesoafsoaksoakyoarsoaryoastoathoatsoatyobasobesobeyobiaobisobitoboeobolobosobvsocasoccyocheoctaodahodalodasoddsodeaodesodicodorodsoodyloffaoffsoffyogamogeeogleogreohedohiaohmsoiksoilsoilyoinkointokasokayokehokesokraoktaoldeoldsoldyoleaoleoolesolidolioollaolmsolpeomasombuomenomeromitomovonceoneronesonieonlyonosonstontoonusonyxoofsoofyoohsoomsoonsoontoopsooseoosyootsoozeoozyopahopalopasopedopenopesoppooptsopusoradoralorbsorbyorcaorcsordoordsoresorfeorfsorgsorgyorleorraortsoryxorzoosarosesossaoticottoouchoudsouksouldoulkoumaoupaouphoupsournoursoustoutaoutsouzoovalovelovenoverovumowedowerowesowieowlsowlyownsowreowseowtsoxenoxeroxesoxicoxidoximoyeroyesoyezpaalpaanpacapacepackpacopacspactpacypadipadspagepahspaidpaikpailpainpairpaispakspalepalipallpalmpalppalspalypamspandpanepangpanspantpapapapepapsparapardpareparkparmparpparrparspartpasepashpasspastpatepathpatspatupatypauapaulpavepavspawapawkpawlpawnpawspayspeagpeakpealpeanpearpeaspeatpebapechpeckpecspedipedspeedpeekpeelpeenpeeppeerpeespeghpegspehspeinpekepelapelepelfpellpelspeltpendpenepengpenipenkpenspentpeonpepopepspercpereperiperkpermpernperppertpervpesopestpetspewspfftpfuiphatpheophewphisphizphohphonphosphotphutpialpianpiaspicapicepickpicspiedpierpiespietpigspikapikepikipilapilepilipillpilypimapimppinapinepingpinkpinspintpinypionpioypipapipepipipipspipypirlpirnpirspisepishpisopisspitapithpitspitypiumpixypizeplanplapplatplaypleaplebpledplewplexplieplimplodplopplotplowployplueplugplumpluspoaspockpocopodspoempoeppoetpogopogypohspoispokepokypolepolkpollpolopolspoltpolypomepomopomppomspondponepongponkponspontponypoodpoofpoohpookpoolpoonpooppoorpoospootpopepopsporeporkpornportporyposeposhposspostposypotepotspottpoufpoukpourpoutpownpowspoxypozzpradprampraopratpraupraypreepremprepprexpreyprezprigprimproaprobprodprofprogpromproopropprosprowpruhpryspsispsstptuipubepubspucepuckpudspudupuerpuffpughpugspuhapuirpujapukapukepukupukypulapulepulipulkpullpulppulspulupulypumapumppumypunapungpunkpunspuntpunypupapupspupupurepuripurlpurrpurspushpussputsputtputzpuyspwnspyaspyatpyespyetpyicpyinpynepyotpyrepyroqadiqaidqatsqinsqophquadquagquaiquatquayquepqueyquidquimquinquipquitquizquodquoprabiracaracerachrackracyraderadsraffraftragarageraggragiragsragurahsraiaraidraikrailrainraisraitrajarakerakirakuraleramirampramsranarandrangranirankrantraperapsraptrarerarkraserashrasprastrataraterathratoratsraturaunraveravsrawnrawsrayaraysrazerazzreadreakrealreamreanreaprearrebsreckrecsreddrederedoredsreedreefreekreelreenreesrefirefsreftregoregsrehsreifreikreinreisrekerelyremsrendrenkrenorensrentrenyreosreporepprepsreshrestreteretsrevsrewsrhearhosrhusriadrialriasribaribsricerichrickricyrideridsrielriemriferiffrifsriftriggrigsrilerillrimarimerimsrimurimyrindrineringrinkrinsriotriperippripsriptriseriskrispriteritsrittritzrivariverivorizaroadroamroanroarroberobsrochrockrocsroderodsroedroesroheroidroilroinrojirokeroksrokyrolerolfrollromarompromsronaronerongrontronzroodroofrookroomroonrooproosrootroperopyrorerortroryroserostrosyrotaroterotirotlrotorotsroueroulroumrouproutrouxroverowsrowtruberubsrubyruckrucsruddruderudirudsrudyruedruerruesruffrugarugsruinrukhrulerulyrumerumprumsrundrunerungrunsruntrurprururusaruserushruskrustruthrutsryalryasryesryferykeryndryotryperyussaagsabesabssacksacssadesadisadosadssafesaftsagasagesagosagssagysaicsaidsailsaimsainsairsaissakesakisalesallsalpsalssaltsamasamesampsamssandsanesangsanksanssantsapssardsarisarksarssashsasssatesatisaulsautsavesavssawnsawssaxesaysscabscadscagscamscanscarscatscawscogscopscotscowscryscudscugsculscumscupscurscutscyesealseamseansearseasseatseaxsechsecosecssectseedseekseelseemseenseepseerseessegosegsseifseikseilseirseissektseldseleselfsellselssemesemisenasendsenesenssentsepsseptserasereserfserkserrsersseseseshsesssetasetssettsevssewnsewssextsexyseysshadshagshahshamshanshatshawshaysheashedshenshesshetshewshhhshimshinshipshirshitshivshmoshodshoeshogshooshopshotshowshrishulshunshutshwasialsibbsibssicesichsicksicssidasidesidhsiensiessiftsighsignsigssijosikasikesildsilesilksillsilosiltsimasimisimpsimssindsinesingsinhsinksinssipesipssiresirisirssisssistsitesithsitssitzsizesizysjoeskagskasskatskawskedskeeskegskenskeoskepskersketskewskidskimskinskioskipskisskitskogskolskryskuaskugskyfskyrslabslaeslagslamslapslatslawslayslebsledsleeslewsleyslidslimslipslitslobsloeslogslopslotslowslubslueslugslumslurslutsmeesmewsmirsmitsmogsmugsmursmutsnabsnagsnapsnarsnawsnebsnedsneesnibsnigsnipsnitsnobsnodsnogsnotsnowsnubsnugsnyesoaksoapsoarsobasobssocasocksocssodasodssofasoftsogssohosohssoilsojasojusokesolasoldsolesolisolosolssomasomesomssomysonesongsonssooksoolsoomsoonsoopsootsophsopssorasorbsordsoresorisornsortsosssothsotssouksoulsoumsoupsoursoussoutsovssowfsowlsowmsownsowpsowssoyasoysspaespagspamspansparspasspatspawspayspecspedspekspetspewspiespifspimspinspitspivspodspotspryspudspuespugspunspursrisstabstagstanstapstarstatstawstaystedstemstenstepstetstewsteystiestimstirstoastobstopstotstowstubstudstumstunstyesubasubssuchsucksuddsudssuedsuersuessuetsughsugosugssuidsuitsukhsukssulksulusumisumosumpsumssumysungsunisunksunnsunssupesupssuqssurasurdsuresurfsusssususwabswadswagswamswanswapswatswaysweesweyswigswimswizswobswopswotswumsybosycesyedsyensyessykesylisyncsyndsynesypesyphtaaltabitabstabutacetachtacktacotacttadstaedtaeltaestagstahatahrtailtaintaistaittakataketakitakstakytalatalctaletalitalktalltametamptamstanatanetangtanhtanktanstaostapatapetapstaputarataretarntarotarptarstarttasetashtasktasstatetathtatstatttatutaustauttavatavstawatawstawttaxataxitaysteadteaktealteamtearteasteattechtecstedstedyteedteekteelteemteenteerteestefftefsteggtegstegutehrteilteintelateldteletelltelstelttemetemptemstendtenetenstenttepaterftermterntesttetetethtetstewstextthaethantharthatthawtheethemthenthewtheythigthinthiothirthisthonthouthrothruthudthugthustiantiarticetichtickticstidetidstidytiedtiertiestifftifotifttigetigstikatiketikitikstiletilltilstilttimetinatindtinetingtinktinstinttinytipitipstipttiretirltirotirrtitetitititstivytiyntizztoadtobytocktocotocstodstodytoeatoedtoestoeytofftofttofutogatogetogstohotoiltoittoketokotolatoldtoletolltolttolutombtometomotomstonetongtonktonstonytooktooltoomtoontoottopetophtopitopotopstoratorctoretoritorntorotorrtorstorttorytosatosetoshtosstosttotetotstouktountourtouttowntowstowttowytoyotoystozetradtramtraptrattraytreetreftrektremtrestrettrewtreytreztrietrigtrimtrintriotriptrodtrogtrontroptrottroutrowtroytruetrugtryetryptsartskstuantubatubetubstucktufatufftufttugstuistuletumptumstunatundtunetungtunstunytupsturdturfturkturmturnturrtushtusktutstututuzztwaetwaltwastwattwaytweetwigtwintwittwostydetyedtyeetyertyestygstyintyketymptyndtynetypetypotypptypytyretyrotytetzarudaludonudosueysufosughsuglyukesulanulesulexulnaulusulvaumboumesummaumphumpsumpyumraumusunaiunauunbeunceunciuncoundeundoundyunisunituntoupasupbyupdoupgouponupsyuptauraourbsurdeurdsurdyureauresurgeuricurnsurpsursaurusurvauseduserusesutasutesutisutusuvaeuvasuveavacsvadevaesvagivagsvailvainvairvalevalivampvanevangvansvantvapevaravarevarsvaryvasavasevastvatsvatuvausvautvavsvawsvaxxvealveepveerveesvegavegovehmveilveinvelaveldvelevellvenavendventveraverbverdversvertveryvestvetovetsvextviaevialviasvibevibsvicevidevidsviedvierviesviewviffvigavigsvildvilevillvimsvinavinevinovinsvintvinyviolvirevirlvisavisevitavitevivavivevivovizyvleivlogvoarvoesvogsvoidvoipvolavolevolkvolsvoltvomsvorsvotevowsvrilvrotvrouvrowvuggvughvugsvulnvumswaacwaahwabswackwaddwadewadiwadswadtwadywaeswaffwaftwagewagswaidwaifwailwainwairwaiswaitwakawakewakfwaldwalewaliwalkwallwalywamewandwanewangwankwanswantwanywapswaqfwarbwardwarewarkwarmwarnwarpwarswartwarywasewashwasmwaspwastwatewatswattwaukwaulwaurwavewavywawawawewawlwawswaxywayswazzweakwealweanwearwebswedsweedweekweelweemweenweepweerweesweetweftweidweilweirwekaweldwelkwellwelpwelsweltwembwemswenawendwenswentweptwerewerowertwestwetawetswexeweyswhaewhamwhapwhatwheewhenwhetwhewwheywhidwhigwhimwhinwhiowhipwhirwhitwhizwhoawhomwhopwhotwhowwhupwhyswicewichwickwidewielwifewigswikiwildwilewiliwillwiltwilywimpwindwinewingwinkwinnwinowinswinywipewirewirywisewishwispwisswistwitewithwitswivewoadwoahwockwoeswofswokewokswoldwolfwombwonkwonswontwoodwoofwoolwoonwooswootwopswordworeworkwormwornwortwostwotswovewowfwowswrapwrenwritwudswuduwullwusswychwyeswylewyndwynnwynswytexrayxystyaaryabayackyadsyaffyageyagiyagsyahsyajeyaksyaldyaleyamsyangyankyappyapsyardyareyarkyarnyarryateyaudyaupyawlyawnyawpyawsyawyyaysybetyeadyeahyeanyearyeasyeboyechyedeyeedyeetyeggyeldyelkyellyelmyelpyeltyensyeowyepsyerdyerkyeskyestyetiyettyeukyeveyewsygoeyikeyillyinsyipeyipsyirdyirkyirryiteylemylkeympeymptyobsyockyodeyodhyodsyogayoghyogiyokeyoksyoldyolkyompyondyoniyontyoofyoopyoreyorkyorpyoteyoukyouryousyoweyowlyowsyuanyucayuchyuckyuftyugayugsyukeyukoyuksyukyyuleyumpyunxyupsyurtyutzyuzuywiszackzagszanyzapszarfzarizatizealzeaszebuzedazedszeeszeinzekszelszenszepszerkzerozestzetazezezhosziffzigszilazillzimbzinczinezingzinszipszitezitizitszizzzobozobuzoeazoiczolszonazonezonkzoomzoonzooszootzorizoukzukezuluzupazurfzygazymezzzs".match(/.{4}/g));
+    //console.log(four_letter_words);
+
+    // airy, aqua, area, auto away, buoy, ease, easy, eyed, eyes, idea, joey, mayo, obey, oily, okay, ooze, oozy, year, yeti, yoga, yoke, your
+
+    function count_vowels(text) {
+        var num_vowels = 0;
+        for (let char of text) {
+            if (is_vowel(char)) {
+                num_vowels++;
+            }
+        }
+        return num_vowels;
+    }
+
+    function count_consonants(text) {
+        var num_consonants = 0;
+        for (let char of text) {
+            if (is_consonant(char)) {
+                num_consonants++;
+            }
+        }
+        return num_consonants;
+    }
+
+    if (cheet) {
+        var vowel_words = [];
+        for (let word of four_letter_words) {
+            if (check_consecutive(word)) {
+                if (count_vowels(word) >= 3) {
+                    vowel_words.push(word);
+                }
+            }
+        }
+        //console.log(vowel_words);
+    }
+
+
+    var check_word = "";
+    var check_word_string = "";
+
+    function check_four_letter_words(text) {
+        check_word = "";
+        check_word_string = "";
+        var check_word_list = [];
+        for (let char of text) {
+            if (/[a-zA-Z]/.test(char)) {
+                check_word += char;
+                if (check_word.length == 4) {
+                    if (four_letter_words.has(check_word.toLowerCase())) {
+                        if (check_word_list.includes(check_word.toLowerCase())) {
+                            return false;
+                        }
+                        check_word_list.push(check_word.toLowerCase());
+                        if (check_word_string.length > 0) {
+                            check_word_string += ", ";
+                        }
+                        check_word_string += check_word;
+                        check_word = "";
+                    } else {
+                        return false;
+                    }
+                }
+            } else {
+                if (check_word.length > 0) {
+                    return false;
+                }
+            }
+        }
+        return check_word.length == 0;
+    }
+
+    function hint_four_letter_words(text) {
+        if (check_word.length == 0) {
+            if (check_word_string.length == 0) {
+                return "";
+            }
+            if (check_word_string.length > 28) {
+                check_word_string = check_word_string.substring(0, 28) + " ...";
+            }
+            return " (" + check_word_string + ")";
+        } else {
+            return " (" + check_word + ")";
+        }
+    }
+
+    // #endregion
+
+    // #region     Word Search
+
+    // https://gist.github.com/collegeman/79bd777c6747c08237d0
+    const common_four_letter_words = new Set("abetabutachealitantearchaveravowbachbackbadebailbaitbakebalebalkballbandbangbankbarbbardbarebarfbarkbasebashbaskbatebawlbeadbeambeanbearbeatbeefbeenbeepbellbeltbendbentbiasbidebiffbikebilkbillbindbirdbirlbirrbitebittblabblatbledblewblobblotblowblubblueblurboatbodebodyboilboltbombbondbonebongbonkbookboombootborebornbossbowlbragbraybredbrewbrimbuckbuffbulkbullbumpbungbunkbuntbuoyburlburnburpburrburybushbuskbussbustbusybuttbuzzcacacagecakecalkcallcalmcamecampcanecantcardcarecartcasecashcastcavecedecerechapcharchatchawchidchinchipchopchugchumcitecladclamclapclawclewclipclogclopclotcloyclubcluecoalcoatcoaxcockcodecoifcoilcoincokecombcomecompconeconkcookcoolcoopcopecopycordcorecorkcorncoshcostcowlcrabcramcrapcrewcribcropcrowcubecuffcullcurbcurecurlcussdadodamndampdangdaredarndartdashdatedaubdawndazedealdeckdeeddeemdefydekedemodentdenydialdicedieddietdikedinedingdiscdishdiskdissdivedockdoffdoledonedoomdopedossdotedovedowndozedragdrawdrewdripdropdrubdrugdrumduckdueldulldumpdungdunkdupeduskdustearneaseechoedgeeditemitenvyespyetchevenexitfacefadefailfakefallfarefarmfartfastfatefawnfazefearfeedfeelfellfeltfendfessfetefeudfilefillfilmfindfinefinkfirefirmfishfistfizzflagflapflatflawflayfledfleeflewflexflipflitflogflopflowflubfluxfoalfoamfoilfoldfondfoolfootfordforkformfoulfowlfragfrapfrayfreefretfritfuelfullfumefundfunkfurlfusefussfutzgaingaitgallgameganggaolgapegarbgashgaspgategavegawkgawpgazegeargeldgibegiftgildgimpgirdgiveglomglowglueglugglutgnawgoadgolfgonegonggoofgoregowngrabgraygrewgreygridgringripgritgrowgrubgullgulpgushgustgybehackhailhalehalthandhanghareharkharmharphashhasphasthatehathhaulhavehawkhazeheadhealheaphearheatheedheelheftheldhelmhelpherdhewnhidehikehillhinthirehisshivehoaxhockholdholehomehonehonkhoodhoofhookhoophoothopehornhosehosthovehowlhuffhulkhullhumphunghunthurlhurthushhuskhymnhypeidleinchironitchjackjadejailjapejazzjeerjelljerkjestjibejiltjinxjivejoinjokejoltjoshjukejumpjunkkayokeelkeenkeepkeptkernkickkillkinkkisskiteknapknewknitknotknowlacelacklaidlainlamblamelandlardlarklashlastlaudlavelazeleadleafleakleanleapleerleftlendlentlevylickliftlikeliltlimelimplinelinklisplistliveloadloafloanlockloftlolllonglookloomlooplootlopelordloselostlourlovelubelucklufflugelulllumplurelurklustmademailmaimmakemarkmaskmatemaulmeetmeldmeltmendmeowmessmiffmilkmimemindminemissmoanmockmoormootmopemovemuckmuffmusemushmustmutenailnamenearneckneednestnicknocknosenotenukenumbobeyogleokayomenomitoozeopenoustpacepackpagepainpairpalmpantpareparkpartpasspavepawnpeakpealpeckpeekpeelpeeppeerperkpickpilepineplanplatplayplodplopplotplowplugpockpokepoolporeposepostpourpoutprayprimprodproppuffpullpulppumppurlpurrpushputtquipquitquizracerageraidrainrakerangrankrantraperaterazereadreamreapreefreekreelreinrelyrendrentrestriceriderileringriotriseriskriveroamroarrockroderoilrollromproofroomrootroperoutroveruinrulerushrustsacksaidsailsalesaltsasssatesavesawnscabscamscanscarscatscudscumsealseamseatseedseekseemseenseepsellsendsentsewnshagshamshedshipshitshoeshooshopshotshowshunshutsidesiftsighsignsingsinksiresitesizeskewskidskimskinskipslabslagslamslapslatslaysledslewslidslimslipslitslogslopslotslowslueslugslumslursmutsnagsnapsnipsnowsnubsoaksoapsoarsocksoilsoldsolesolosortsoursownspamspansparspatspayspedspewspinspitspotspudspurstabstagstarstaystemstepstetstewstirstopstowstubstudstunsucksuitsulksungsunksurfswabswamswapswatswayswigswimswobswotswumtacktailtalctalktametamptanktapetasktaxiteamtearteemtelltendtenttermtesttextthawthinthudticktidetiletilttimetingtinttiretoiltoldtolltonetooktooltoottopetoretorntosstotetourtouttramtraptreetrektrimtriptrodtrottruetubetucktuneturfturntusktwintwittypeundourgevampvaryveerveilveinvendventvestvetovideviewvisavisevoidvotewadewaftwagewailwaitwakewalkwallwanewantwardwarmwarnwarpwashwaulwavewawlweanwearweedweepweldwellweltwendwentweptwerewertwhamwhapwhetwhipwhirwhizwhopwillwiltwinewinkwipewirewishwistwivewokewolfwoofwordworeworkwormwornwovewrapwritxrayyackyankyarnyaupyawnyawpyeanyellyelpyokeyowlzerozestzingzonezonkzoom".match(/.{4}/g));
+    //console.log(common_four_letter_words);
+
+    const word_search_size = 20;
+    const words_per_direction = 2;
+    var word_search_arrays;
+    var word_search_string;
+    var word_search_words;
+    
+    function set_word(slot) {
+        var possible_words = [];
+        //console.log(slot + common_four_letter_words[0].charAt);
+        for (let word of common_four_letter_words) {
+            if ((slot[0] == '?' || slot[0] == word.charAt(0)) && (slot[1] == '?' || slot[1] == word.charAt(1)) && (slot[2] == '?' || slot[2] == word.charAt(2)) && (slot[3] == '?' || slot[3] == word.charAt(3))) {
+                possible_words.push(word);
+            }
+        }
+        if (possible_words.length != 0) {
+            var selected_word = possible_words[get_random_integer(0, possible_words.length - 1)];
+            slot[0] = selected_word.charAt(0);
+            slot[1] = selected_word.charAt(1);
+            slot[2] = selected_word.charAt(2);
+            slot[3] = selected_word.charAt(3);
+        }
+    }
+
+    function create_word_search() {
+
+    word_search_arrays = new Array(word_search_size);
+    for (let i = 0; i < word_search_arrays.length; i++) {
+        word_search_arrays[i] = new Array(word_search_size).fill('?');
+    }
+
+    for (let i = 0; i < words_per_direction; i++) {
+        var col = get_random_integer(0, word_search_size - 3);
+        var row = get_random_integer(0, word_search_size);
+        var slot = [word_search_arrays[row][col], word_search_arrays[row][col + 1], word_search_arrays[row][col + 2], word_search_arrays[row][col + 3]];
+        set_word(slot);
+        word_search_arrays[row][col] = slot[0];
+        word_search_arrays[row][col + 1] = slot[1];
+        word_search_arrays[row][col + 2] = slot[2];
+        word_search_arrays[row][col + 3] = slot[3];
+
+        col = get_random_integer(0, word_search_size - 3);
+        row = get_random_integer(0, word_search_size);
+        slot = [word_search_arrays[row][col + 3], word_search_arrays[row][col + 2], word_search_arrays[row][col + 1], word_search_arrays[row][col]];
+        set_word(slot);
+        word_search_arrays[row][col + 3] = slot[0];
+        word_search_arrays[row][col + 2] = slot[1];
+        word_search_arrays[row][col + 1] = slot[2];
+        word_search_arrays[row][col] = slot[3];
+
+        col = get_random_integer(0, word_search_size);
+        row = get_random_integer(0, word_search_size - 3);
+        slot = [word_search_arrays[row][col], word_search_arrays[row + 1][col], word_search_arrays[row + 2][col], word_search_arrays[row + 3][col]];
+        set_word(slot);
+        word_search_arrays[row][col] = slot[0];
+        word_search_arrays[row + 1][col] = slot[1];
+        word_search_arrays[row + 2][col] = slot[2];
+        word_search_arrays[row + 3][col] = slot[3];
+
+        col = get_random_integer(0, word_search_size);
+        row = get_random_integer(0, word_search_size - 3);
+        slot = [word_search_arrays[row + 3][col], word_search_arrays[row + 2][col], word_search_arrays[row + 1][col], word_search_arrays[row][col]];
+        set_word(slot);
+        word_search_arrays[row + 3][col] = slot[0];
+        word_search_arrays[row + 2][col] = slot[1];
+        word_search_arrays[row + 1][col] = slot[2];
+        word_search_arrays[row][col] = slot[3];
+
+        var diagonal = get_random_integer(3, 2 * word_search_size - 4);
+        var shift;
+        if (diagonal < word_search_size) {
+            shift = get_random_integer(0, diagonal - 2);
+            col = shift;
+            row = word_search_size - diagonal + shift - 1;
+            slot = [word_search_arrays[row][col], word_search_arrays[row + 1][col + 1], word_search_arrays[row + 2][col + 2], word_search_arrays[row + 3][col + 3]];
+            set_word(slot);
+            word_search_arrays[row][col] = slot[0];
+            word_search_arrays[row + 1][col + 1] = slot[1];
+            word_search_arrays[row + 2][col + 2] = slot[2];
+            word_search_arrays[row + 3][col + 3] = slot[3];
+        } else {
+            shift = get_random_integer(0, 2 * word_search_size - diagonal - 4);
+            col = diagonal - word_search_size + shift + 1;
+            row = shift;
+            slot = [word_search_arrays[row][col], word_search_arrays[row + 1][col + 1], word_search_arrays[row + 2][col + 2], word_search_arrays[row + 3][col + 3]];
+            set_word(slot);
+            word_search_arrays[row][col] = slot[0];
+            word_search_arrays[row + 1][col + 1] = slot[1];
+            word_search_arrays[row + 2][col + 2] = slot[2];
+            word_search_arrays[row + 3][col + 3] = slot[3];
+        }
+
+        diagonal = get_random_integer(3, 2 * word_search_size - 4);
+        if (diagonal < word_search_size) {
+            shift = get_random_integer(0, diagonal - 2);
+            col = shift;
+            row = word_search_size - diagonal + shift - 1;
+            slot = [word_search_arrays[row + 3][col + 3], word_search_arrays[row + 2][col + 2], word_search_arrays[row + 1][col + 1], word_search_arrays[row][col]];
+            set_word(slot);
+            word_search_arrays[row + 3][col + 3] = slot[0];
+            word_search_arrays[row + 2][col + 2] = slot[1];
+            word_search_arrays[row + 1][col + 1] = slot[2];
+            word_search_arrays[row][col] = slot[3];
+        } else {
+            shift = get_random_integer(0, 2 * word_search_size - diagonal - 4);
+            col = diagonal - word_search_size + shift + 1;
+            row = shift;
+            slot = [word_search_arrays[row + 3][col + 3], word_search_arrays[row + 2][col + 2], word_search_arrays[row + 1][col + 1], word_search_arrays[row][col]];
+            set_word(slot);
+            word_search_arrays[row + 3][col + 3] = slot[0];
+            word_search_arrays[row + 2][col + 2] = slot[1];
+            word_search_arrays[row + 1][col + 1] = slot[2];
+            word_search_arrays[row][col] = slot[3];
+        }
+
+        diagonal = get_random_integer(3, 2 * word_search_size - 4);
+        if (diagonal < word_search_size) {
+            shift = get_random_integer(0, diagonal - 2);
+            col = word_search_size - shift - 1;
+            row = word_search_size - diagonal + shift - 1;
+            slot = [word_search_arrays[row][col], word_search_arrays[row + 1][col - 1], word_search_arrays[row + 2][col - 2], word_search_arrays[row + 3][col - 3]];
+            set_word(slot);
+            word_search_arrays[row][col] = slot[0];
+            word_search_arrays[row + 1][col - 1] = slot[1];
+            word_search_arrays[row + 2][col - 2] = slot[2];
+            word_search_arrays[row + 3][col - 3] = slot[3];
+        } else {
+            shift = get_random_integer(0, 2 * word_search_size - diagonal - 4);
+            col = 2 * word_search_size - diagonal - shift - 2;
+            row = shift;
+            slot = [word_search_arrays[row][col], word_search_arrays[row + 1][col - 1], word_search_arrays[row + 2][col - 2], word_search_arrays[row + 3][col - 3]];
+            set_word(slot);
+            word_search_arrays[row][col] = slot[0];
+            word_search_arrays[row + 1][col - 1] = slot[1];
+            word_search_arrays[row + 2][col - 2] = slot[2];
+            word_search_arrays[row + 3][col - 3] = slot[3];
+        }
+
+        diagonal = get_random_integer(3, 2 * word_search_size - 4);
+        if (diagonal < word_search_size) {
+            shift = get_random_integer(0, diagonal - 2);
+            col = word_search_size - shift - 1;
+            row = word_search_size - diagonal + shift - 1;
+            slot = [word_search_arrays[row + 3][col - 3], word_search_arrays[row + 2][col - 2], word_search_arrays[row + 1][col - 1], word_search_arrays[row][col]];
+            set_word(slot);
+            word_search_arrays[row + 3][col - 3] = slot[0];
+            word_search_arrays[row + 2][col - 2] = slot[1];
+            word_search_arrays[row + 1][col - 1] = slot[2];
+            word_search_arrays[row][col] = slot[3];
+        } else {
+            shift = get_random_integer(0, 2 * word_search_size - diagonal - 4);
+            col = 2 * word_search_size - diagonal - shift - 2;
+            row = shift;
+            slot = [word_search_arrays[row + 3][col - 3], word_search_arrays[row + 2][col - 2], word_search_arrays[row + 1][col - 1], word_search_arrays[row][col]];
+            set_word(slot);
+            word_search_arrays[row + 3][col - 3] = slot[0];
+            word_search_arrays[row + 2][col - 2] = slot[1];
+            word_search_arrays[row + 1][col - 1] = slot[2];
+            word_search_arrays[row][col] = slot[3];
+        }
+    }
+    var vowels = "aeiouy";
+    var consonants = "bcdfghjklmnpqrstvwxz";
+    for (let col = 0; col < word_search_size; col++) {
+        for (let row = 0; row < word_search_size; row++) {
+            if (word_search_arrays[row][col] == '?') {
+                if (Math.random() < 0.05) {
+                    word_search_arrays[row][col] = vowels.charAt(get_random_integer(0, vowels.length));
+                } else {
+                    word_search_arrays[row][col] = consonants.charAt(get_random_integer(0, consonants.length));
+                }
+            }
+        }
+    }
+
+    word_search_words = new Set();
+    for (let col = 0; col < word_search_size - 3; col++) {
+        for (let row = 0; row < word_search_size; row++) {
+            var word = word_search_arrays[row][col] + word_search_arrays[row][col + 1] + word_search_arrays[row][col + 2] + word_search_arrays[row][col + 3];
+            if (four_letter_words.has(word)) {
+                word_search_words.add(word);
+            }
+            word = word_search_arrays[row][col + 3] + word_search_arrays[row][col + 2] + word_search_arrays[row][col + 1] + word_search_arrays[row][col];
+            if (four_letter_words.has(word)) {
+                word_search_words.add(word);
+            }
+        }
+    }
+    for (let col = 0; col < word_search_size; col++) {
+        for (let row = 0; row < word_search_size - 3; row++) {
+            var word = word_search_arrays[row][col] + word_search_arrays[row + 1][col] + word_search_arrays[row + 2][col] + word_search_arrays[row + 3][col];
+            if (four_letter_words.has(word)) {
+                word_search_words.add(word);
+            }
+            word = word_search_arrays[row + 3][col] + word_search_arrays[row + 2][col] + word_search_arrays[row + 1][col] + word_search_arrays[row][col];
+            if (four_letter_words.has(word)) {
+                word_search_words.add(word);
+            }
+        }
+    }
+    for (let diagonal = 0; diagonal < 2 * word_search_size - 4; diagonal++) {
+        if (diagonal < word_search_size) {
+            for (let shift = 0; shift < diagonal - 2; shift++) {
+                var col = shift;
+                var row = word_search_size - diagonal + shift - 1;
+                //console.log(col + ", " + row);
+                var word = word_search_arrays[row][col] + word_search_arrays[row + 1][col + 1] + word_search_arrays[row + 2][col + 2] + word_search_arrays[row + 3][col + 3];
+                if (four_letter_words.has(word)) {
+                    word_search_words.add(word);
+                }
+                word = word_search_arrays[row + 3][col + 3] + word_search_arrays[row + 2][col + 2] + word_search_arrays[row + 1][col + 1] + word_search_arrays[row][col];
+                if (four_letter_words.has(word)) {
+                    word_search_words.add(word);
+                }
+            }
+        } else {
+            for (let shift = 0; shift < 2 * word_search_size - diagonal - 4; shift++) {
+                var col = diagonal - word_search_size + shift + 1;
+                var row = shift;
+                //console.log(col + ", " + row);
+                var word = word_search_arrays[row][col] + word_search_arrays[row + 1][col + 1] + word_search_arrays[row + 2][col + 2] + word_search_arrays[row + 3][col + 3];
+                if (four_letter_words.has(word)) {
+                    word_search_words.add(word);
+                }
+                word = word_search_arrays[row + 3][col + 3] + word_search_arrays[row + 2][col + 2] + word_search_arrays[row + 1][col + 1] + word_search_arrays[row][col];
+                if (four_letter_words.has(word)) {
+                    word_search_words.add(word);
+                }
+            }
+
+        }
+    }
+    //console.log("---");
+    for (let diagonal = 0; diagonal < 2 * word_search_size - 4; diagonal++) {
+        if (diagonal < word_search_size) {
+            for (let shift = 0; shift < diagonal - 2; shift++) {
+                var col = word_search_size - shift - 1;
+                var row = word_search_size - diagonal + shift - 1;
+                //console.log(col + ", " + row);
+                var word = word_search_arrays[row][col] + word_search_arrays[row + 1][col - 1] + word_search_arrays[row + 2][col - 2] + word_search_arrays[row + 3][col - 3];
+                if (four_letter_words.has(word)) {
+                    word_search_words.add(word);
+                }
+                word = word_search_arrays[row + 3][col - 3] + word_search_arrays[row + 2][col - 2] + word_search_arrays[row + 1][col - 1] + word_search_arrays[row][col];
+                if (four_letter_words.has(word)) {
+                    word_search_words.add(word);
+                }
+            }
+        } else {
+            for (let shift = 0; shift < 2 * word_search_size - diagonal - 4; shift++) {
+                col = 2 * word_search_size - diagonal - shift - 2;
+                var row = shift;
+                //console.log(col + ", " + row);
+                var word = word_search_arrays[row][col] + word_search_arrays[row + 1][col - 1] + word_search_arrays[row + 2][col - 2] + word_search_arrays[row + 3][col - 3];
+                if (four_letter_words.has(word)) {
+                    word_search_words.add(word);
+                }
+                word = word_search_arrays[row + 3][col - 3] + word_search_arrays[row + 2][col - 2] + word_search_arrays[row + 1][col - 1] + word_search_arrays[row][col];
+                if (four_letter_words.has(word)) {
+                    word_search_words.add(word);
+                }
+            }
+
+        }
+    }
+    word_search_string = "<br><table>";
+    for (let row = 0; row < word_search_size; row++) {
+        word_search_string += "<tr>";
+        for (let col = 0; col < word_search_size; col++) {
+            word_search_string += "<th>&nbsp;" + word_search_arrays[row][col] + "</th>";
+        }
+        word_search_string += "</tr>";
+    }
+    word_search_string += "</table>";
+    //console.log(word_search_arrays);
+    //console.log(word_search_words);
+
+    }
+
+    create_word_search();
+
+
+    var found_word_search_words_string = "";
+
+    function check_word_search(text) {
+        found_word_search_words_string = "";
+        var word = [];
+        for (let char of text) {
+            word.push(char);
+            if (word.length > 4) {
+                word.shift();
+            }
+            if (word_search_words.has(word.join('').toLowerCase())) {
+                if (found_word_search_words_string.length != 0) {
+                    found_word_search_words_string += ", ";
+                }
+                found_word_search_words_string += word.join('');
+            }
+        }
+        if (cheet) {
+            return true;
+        }
+        return found_word_search_words_string.length > 13;
+    }
+
+    function hint_word_search(text) {
+        if (found_word_search_words_string.length == 0) {
+            return " Your password must include at least three four-letter words from this word search." + word_search_string;
+        } else {
+            if (found_word_search_words_string.length > 28) {
+                found_word_search_words_string = found_word_search_words_string.substring(0, 28) + " ...";
+            }
+            return " Your password must include at least three four-letter words from this word search. (" + found_word_search_words_string + ")" + word_search_string;
+        }
+    }
+
+    // #endregion
+
+    // #region     Original Game
+
+    //const GAME_LINK = "<a onclick=\"clicked_game_link = true; check_password(document.getElementById('password'), true); return false;\" href=\"https://neal.fun/password-game/\" target=\"_blank\" rel=\"noopener noreferrer\">The Password Game</a>";
+    // https://stackoverflow.com/questions/688196/how-to-use-a-link-to-call-javascript/688228#688228
+    const GAME_LINK = "<button onclick=\"clicked_game_link = true; check_password(document.getElementById('password'), true); window.open('https://neal.fun/password-game/', '_blank').focus();\" class='link_button'>The Password Game</button>";
+    var clicked_game_link = false;
+
+    function check_game(text) {
+        return clicked_game_link || cheet;
+    }
+
+    // #endregion
+
+    // #region     Digits Sum
+
+    var current_digits_sum = 0;
+
+    function check_digit_sum(text) {
+        current_digits_sum = 0;
+        for (let char of text) {
+            if (char >= '0' && char <= '9') {
+                current_digits_sum += char.charCodeAt(0) - '0'.charCodeAt(0);
+            }
+        }
+        return current_digits_sum == digits_sum;
+    }
+
+    function hint_digit_sum(text) {
+        return " " + digits_sum + ". (" + current_digits_sum + "/" + digits_sum + ")";
+    }
+
+    // #endregion
+
+    // #region     Digits Product
+
+    var current_digits_product = 1;
+    
+    function check_digit_product(text) {
+        current_digits_product = 1;
+        for (let char of text) {
+            if (char >= '0' && char <= '9') {
+                current_digits_product *= char.charCodeAt(0) - '0'.charCodeAt(0);
+            }
+        }
+        return current_digits_product == digits_product;
+    }
+
+    function hint_digit_product(text) {
+        var size = "" + current_digits_product;
+        if (current_digits_product > 10e+15) {
+            size = "a big number";
+        }
+        if (current_digits_product > 10e+30) {
+            size = "a very big number";
+        }
+        if (current_digits_product > 10e+60) {
+            size = "a huge number";
+        }
+        if (current_digits_product > 10e+120) {
+            size = "a gigantic number";
+        }
+        if (current_digits_product > 10e+300) {
+            size = "a behemothic number";
+        }
+        return " " + digits_product + ". (" + size + "/" + digits_product + ")";
+    }
+
+    // #endregion
+
+    // #region     Digits of pi
+
+    function check_pi_digits(text) {
+        let number = "";
+        for (let char of text) {
+            if (char >= '0' && char <= '9') {
+                number += char;
+            } else if (number == pi_digits_string) {
+                return true;
+            } else {
+                number = "";
+            }
+        }
+        return number == pi_digits_string;
+    }
+
+    function hint_pi_digits(text) {
+        return " " + pi_string + " digits of pi together.";
+    }
+
+    // #endregion
+
+    // #region     Include Lenght
+
+    function check_include_length(text) {
+        if (cheet) {
+            return true;
+        }
+        let lenght = "" + len(text);
+        let number = "";
+        for (let char of text) {
+            if (char >= '0' && char <= '9') {
+                number += char;
+            } else if (number == lenght) {
+                return true;
+            } else {
+                number = "";
+            }
+        }
+        return number == lenght;
+    }
+
+    function hint_include_length(text) {
+        return " (" + len(text) + ")";
+    }
+
+    // #endregion
+
+    // #region     Rock Paper Scissors
+
+    const ROCK = "🪨";
+    const PAPER = "📄";
+    const SCISSORS = "✂️"; //String.fromCodePoint(9986);//"✂️"; //"&#9986;&#65039;"; // 9986
+    const SCISSORS_CHAR = SCISSORS.charAt(0);
+
+    var current_RPS = "";
+    var user_RPS = "";
+    var first_RPS = true;
+    var RPS_changed = true;
+    var RPS_list = [];
+    var old_num_unlocked_RPS = 0;
+    var RPS_edited = true;
+
+    function check_RPS(text) {
+        for (let char of text) {
+            if (char == ROCK || char == PAPER || char == SCISSORS_CHAR) {
+                if (numUnlocked != old_num_unlocked_RPS) {
+                    old_num_unlocked_RPS = numUnlocked;
+                    //console.log(RPS_edited + " && !" + RPS_changed);
+                    if (RPS_edited && !RPS_changed) {
+                        user_RPS = "_";
+                    }
+                    RPS_edited = false;
+                }
+                RPS_changed = char != user_RPS;
+                if (RPS_changed) {
+                    if (user_RPS == "_") {
+                        var RPS_to_add = "";
+                    } else {
+                        var RPS_to_add = char;
+                    }
+                    //console.log(RPS_list);
+                    //console.log(RPS_list[0]);
+                    user_RPS = char;
+                    if (first_RPS) {
+                        if (Math.random() < 0.5) {
+                            if (user_RPS == ROCK) {
+                                current_RPS = ROCK;
+                            } else if (user_RPS == PAPER) {
+                                current_RPS = PAPER;
+                            } else if (user_RPS == SCISSORS_CHAR) {
+                                current_RPS = SCISSORS;
+                            }
+                        } else {
+                            if (user_RPS == ROCK) {
+                                current_RPS = PAPER;
+                            } else if (user_RPS == PAPER) {
+                                current_RPS = SCISSORS;
+                            } else if (user_RPS == SCISSORS_CHAR) {
+                                current_RPS = ROCK;
+                            }
+                        }
+                        first_RPS = false;
+                    } else {
+                        let rock_score = 0;
+                        let paper_score = 0;
+                        let scissors_score = 0;
+                        let index = 0;
+                        let moves_since_last_RPS = -1;
+                        for (let RPS of RPS_list) {
+                            if (moves_since_last_RPS == -1 && index != 0 && RPS == RPS_list[0]) {
+                                moves_since_last_RPS = index;
+                            }
+                            if (index + 1 < RPS_list.length && RPS_list[index + 1] == RPS_list[0]) {
+                                if (RPS == ROCK) {
+                                    rock_score += 3 * 0.8 ** index;
+                                } else if (RPS == PAPER) {
+                                    paper_score += 3 * 0.8 ** index;
+                                } else if (RPS == SCISSORS_CHAR) {
+                                    scissors_score += 3 * 0.8 ** index;
+                                }
+                            } else {
+                                if (RPS == ROCK) {
+                                    rock_score += 0.8 ** index;
+                                } else if (RPS == PAPER) {
+                                    paper_score += 0.8 ** index;
+                                } else if (RPS == SCISSORS_CHAR) {
+                                    scissors_score += 0.8 ** index;
+                                }
+                            }
+                            index++;
+                        }
+                        let RPS_uncertainty = 0;
+                        if (moves_since_last_RPS == -1) {
+                            RPS_uncertainty = 20;
+                        } else if (moves_since_last_RPS > 12) {
+                            RPS_uncertainty = 50;
+                        } else if (moves_since_last_RPS > 8) {
+                            RPS_uncertainty = 5;
+                        } else if (moves_since_last_RPS > 5) {
+                            RPS_uncertainty = 2;
+                        } else if (moves_since_last_RPS > 3) {
+                            RPS_uncertainty = 0.8;
+                        } else {
+                            RPS_uncertainty = 0.2;
+                        }
+                        //console.log("R: " + rock_score + ", P: " + paper_score + ", S: " + scissors_score);
+                        //console.log(moves_since_last_RPS + " -> " + RPS_uncertainty);
+                        rock_score += RPS_uncertainty;
+                        paper_score += RPS_uncertainty;
+                        scissors_score += RPS_uncertainty;
+                        let sum = rock_score + paper_score + scissors_score;
+                        //console.log("R: " + (rock_score / sum) + ", P: " + (paper_score / sum) + ", S: " + (scissors_score / sum));
+                        if (Math.random() < rock_score / sum) {
+                            paper_score += 3;
+                            if (Math.random() < paper_score / (paper_score + scissors_score)) {
+                                current_RPS = PAPER;
+                            } else {
+                                current_RPS = ROCK;
+                            }
+                        } else if (Math.random() < paper_score / sum) {
+                            scissors_score += 3;
+                            if (Math.random() < scissors_score / (scissors_score + rock_score)) {
+                                current_RPS = SCISSORS;
+                            } else {
+                                current_RPS = PAPER;
+                            }
+                        } else {
+                            rock_score += 3;
+                            if (Math.random() < rock_score / (rock_score + paper_score)) {
+                                current_RPS = ROCK;
+                            } else {
+                                current_RPS = SCISSORS;
+                            }
+                        }
+                    }
+                    if (RPS_to_add != "") {
+                        RPS_list.unshift(RPS_to_add);
+                        if (RPS_list.length > 20) {
+                            RPS_list.pop();
+                        }
+                    }
+                }
+                if (cheet) {
+                    return true;
+                }
+                if (user_RPS == ROCK) {
+                    return current_RPS == SCISSORS;
+                } else if (user_RPS == PAPER) {
+                    return current_RPS == ROCK;
+                } else if (user_RPS == SCISSORS_CHAR) {
+                    return current_RPS == PAPER;
+                }
+            }
+        }
+        user_RPS = "";
+        current_RPS = "";
+        return false;
+    }
+
+    function hint_RPS(text) {
+        return " " + current_RPS;
+    }
+
+    function update_RPS(text) {
+        RPS_edited = true;
+        return text;
+    }
+
+    // #endregion
+
+    // #region     Recycle
+
+    const RECYCLE = "♻️";
+
+    function check_recycle(text) {
+        return !text.includes(RECYCLE);
+    }
+
+    // https://stackoverflow.com/questions/30062600/randomly-space-characters-throughout-string
+    function add_recycle(text, num) {
+        var length = len(text);
+        if (length == 0) {
+            text = RECYCLE;
+            num--;
+            selection_start = 0;
+            selection_end = 0;
+        }
+        while(num--) {
+            var randPos = Math.floor(Math.random() * (length + 1));
+            if (randPos == length) {
+                text += RECYCLE;
+            } else {
+                var index = 0;
+                var pos = 0;
+                var new_text = "";
+                for (char of text) {
+                    if (using(char)) {
+                        if (index == randPos) {
+                            new_text += RECYCLE;
+                            if (selection_start > pos) {
+                                selection_start += RECYCLE.length;
+                            }
+                            if (selection_end > pos) {
+                                selection_end += RECYCLE.length;
+                            }
+                        }
+                        index++
+                    }
+                    new_text += char;
+                    pos += char.length;
+                }
+                text = new_text;
+            }
+            length++;
+        }
+        return text;
+    }
+
+    function unlock_recycle(text) {
+        if (cheet) {
+            return text;
+        } else {
+            return add_recycle(text, 3);
+        }
+    }
+
+    function update_recycle(text) {
+        if (Math.random() < 0.1 && !cheet) {
+            return add_recycle(text, 1);
+        } else {
+            return text;
+        }
+    }
+
+    // #endregion
+
+    // #region     Bug
+
+    const BUG = "🪳"; //🐛
+
+    var bug_num = 0;
+
+    function check_bug(text) {
+        return numUnlocked != bug_num || valid;
+    }
+
+    function hint_bug(text) {
+        var num_bugs = 0;
+        for (let char of text) {
+            if (char == BUG) {
+                num_bugs++;
+            }
+        }
+        return " " + BUG.repeat(Math.sqrt(num_bugs) + 2);
+    }
+
+    // https://stackoverflow.com/questions/30062600/randomly-space-characters-throughout-string
+    function add_bug(text, num) {
+        var length = len(text);
+        if (length == 0) {
+            text = BUG;
+            num--;
+            selection_start = 0;
+            selection_end = 0;
+        }
+        while(num--) {
+            var randPos = Math.floor(Math.random() * (length + 1));
+            if (randPos == length) {
+                text += BUG;
+            } else {
+                var index = 0;
+                var pos = 0;
+                var new_text = "";
+                for (char of text) {
+                    if (using(char)) {
+                        if (index == randPos) {
+                            new_text += BUG;
+                            if (selection_start > pos) {
+                                selection_start += BUG.length;
+                            }
+                            if (selection_end > pos) {
+                                selection_end += BUG.length;
+                            }
+                        }
+                        index++
+                    }
+                    new_text += char;
+                    pos += char.length;
+                }
+                text = new_text;
+            }
+            length++;
+        }
+        return text;
+    }
+
+    function unlock_bug(text) {
+        bug_num = numUnlocked + 1;
+        if (cheet) {
+            return text;
+        } else {
+            old_num_bugs += 5;
+            return add_bug(text, 5);
+        }
+    }
+
+    var old_num_bugs = 0;
+
+    function update_bug(text) {
+        var num_bugs = 0;
+        for (let char of text) {
+            if (char == BUG) {
+                num_bugs++;
+            }
+        }
+        if (num_bugs < old_num_bugs) {
+            old_num_bugs = num_bugs + 3;
+            return add_bug(text, 3);
+        } else {
+            old_num_bugs = num_bugs;
+            return text;
+        }
+    }
+
+    // #endregion
+
+    // #region     Admin's Pet
+
+    const pet = "🐰";
+    var has_pet = false;
+
+    function check_pet(text) {
+        if (cheet) {
+            return true;
+        } else {
+            return text.includes(pet);
+        }
+    }
+
+    function update_pet(text) {
+        if (text.includes(pet)) {
+            has_pet = true;
+            return text;
+        } else {
+            if (has_pet) {
+                invalid = true;
+                return "";
+            }
+            return text;
+        }
+    }
+
+    function tick_pet(text) {
+        if (has_pet) {
+            var out = "";
+            var prev_char = "";
+            var removing_next = false;
+            var pos = 0;
+            var is_first = true;
+            for (char of text) {
+                if (removing_next) {
+                    removing_next = false;
+                    if (selection_start > pos) {
+                        selection_start -= char.length;
+                    }
+                    if (selection_end > pos) {
+                        selection_end -= char.length;
+                    }
+                } else {
+                    if (char == pet) {
+                        if (is_first) {
+                            removing_next = true;
+                        } else {
+                            if (selection_start > pos) {
+                                selection_start -= prev_char.length;
+                            }
+                            if (selection_end > pos) {
+                                selection_end -= prev_char.length;
+                            }
+                        }
+                    } else {
+                        out += prev_char;
+                        pos += prev_char.length;
+                    }
+                    prev_char = char;
+                }
+                is_first = false;
+            }
+            out += prev_char;
+            return out;
+        } else {
+            return text;
+        }
+    }
+
+    // #endregion
+
+    // #region     Progress Bar 1
+
+    // https://www.w3schools.com/howto/howto_js_progressbar.asp
+
+    var bar1_progress = 1;
+    var bar1_wait = 0;
+    var bar1_done = false;
+    var bar1_interval;
+
+    function check_bar1(text) {
+        return bar1_done || cheet;
+    }
+
+    function hint_bar1(text) {
+        return "<div class='progress_bar'><div><div id='bar1' style='width: " + Math.floor(bar1_progress) + "%;'>" + Math.floor(bar1_progress) + "%</div></div></div>";
+    }
+
+    function unlock_bar1(text) {
+        bar1_interval = setInterval(update_bar1, 50);
+        return text;
+    }
+
+    function update_bar1() {
+        if (bar1_progress < 99) {
+            bar1_progress += 0.1 * Math.sqrt(99 - bar1_progress);
+        } else if (bar1_wait < 70) {
+            bar1_wait++;
+            bar1_progress = 99;
+        } else if (bar1_wait < 200) {
+            bar1_wait++;
+            bar1_progress = 100;
+        } else {
+            clearInterval(bar1_interval);
+            bar1_done = true;
+            const passwordTextArea = document.getElementById("password");
+            check_password(passwordTextArea, false);
+        }
+        var bar1 = document.getElementById("bar1");
+        bar1.style.width = Math.floor(bar1_progress) + "%";
+        bar1.innerHTML = Math.floor(bar1_progress) + "%";
+    }
+
+    // #endregion
+
+    // #region     Progress Bar 2
+
+    var bar2_progress = 1;
+    var bar2_stage = 0;
+    var bar2_wait = 0;
+    var bar2_done = false;
+    var bar2_interval;
+
+    function check_bar2(text) {
+        return bar2_done || cheet;
+    }
+
+    function hint_bar2(text) {
+        return "<div class='progress_bar'><div><div id='bar2' style='width: " + Math.floor(bar2_progress) + "%;'>" + Math.floor(bar2_progress) + "%</div></div></div>";
+    }
+
+    function unlock_bar2(text) {
+        bar2_interval = setInterval(update_bar2, 50);
+        return text;
+    }
+
+    function update_bar2() {
+        switch (bar2_stage) {
+            case 0:
+                bar2_progress += 0.1 * Math.sqrt(100 - bar2_progress);
+                if (bar2_progress >= 100) {
+                    bar2_stage = 1;
+                }
+                break;
+            case 1:
+                bar2_wait++;
+                if (bar2_wait > 70) {
+                    bar2_stage = 2;
+                }
+                break;
+            case 2:
+                bar2_progress -= 0.001 * Math.sqrt(10100 - bar2_progress**2);
+                if (bar2_progress < 87) {
+                    bar2_stage = 3;
+                    bar2_wait = 0;
+                }
+                break;
+            case 3:
+                bar2_wait++;
+                if (bar2_wait > 40) {
+                    bar2_stage = 4;
+                }
+                break;
+            case 4:
+                bar2_progress += 0.04 * Math.sqrt(bar2_progress - 85);
+                if (bar2_progress >= 100) {
+                    bar2_stage = 5;
+                    bar2_wait = 0;
+                    bar2_progress = 100;
+                }
+                break;
+            case 5:
+                bar2_wait++;
+                if (bar2_wait > 40) {
+                    clearInterval(bar2_interval);
+                    bar2_done = true;
+                    const passwordTextArea = document.getElementById("password");
+                    check_password(passwordTextArea, false);
+                }
+                break;
+        }
+        var bar2 = document.getElementById("bar2");
+        bar2.style.width = Math.floor(bar2_progress) + "%";
+        bar2.innerHTML = Math.floor(bar2_progress) + "%";
+    }
+
+    // #endregion
+
+    // #region     Progress Bar 3
+
+    // https://www.w3schools.com/howto/howto_js_progressbar.asp
+
+    var bar3_progress = 1;
+    var bar3_wait = 0;
+    var bar3_done = false;
+    var bar3_interval;
+
+    function check_bar3(text) {
+        return bar3_done || cheet;
+    }
+
+    function hint_bar3(text) {
+        if (bar3_progress > 0) {
+            return "<div class='progress_bar'><div><div id='bar3' style='width: " + Math.floor(bar3_progress) + "%;'>" + Math.floor(bar3_progress) + "%</div></div></div>";
+        } else {
+            return "<div class='progress_bar'><div><div id='bar3' style='width: 100%;'>" + Math.floor(bar3_progress) + "%</div></div></div>";
+        }
+    }
+
+    function unlock_bar3(text) {
+        bar3_interval = setInterval(update_bar3, 50);
+        return text;
+    }
+
+    function update_bar3() {
+        if (bar3_progress < 99) {
+            bar3_progress += 0.1 * Math.sqrt(99 - bar3_progress);
+        } else if (bar3_wait < 30) {
+            bar3_wait++;
+            bar3_progress = 99;
+        } else if (bar3_wait < 90) {
+            bar3_wait++;
+            bar3_progress = 100;
+        } else if (bar3_progress < 200) {
+            bar3_progress += 0.001 * Math.sqrt(bar3_progress**2 - 9900);
+        } else {
+            clearInterval(bar3_interval);
+            bar3_done = true;
+            bar3_progress = -10000;
+            const passwordTextArea = document.getElementById("password");
+            check_password(passwordTextArea, false);
+        }
+        var bar3 = document.getElementById("bar3");
+        bar3.innerHTML = Math.floor(bar3_progress) + "%";
+        if (bar3_progress > 0) {
+            bar3.style.width = Math.floor(bar3_progress) + "%";
+        } else {
+            bar3.style.width = "100%";
+        }
+    }
+
+    // #endregion
+
+    // #region     Encrypt Characters
+
+    const encrypt_chars_list = [['a', '@'], ['A', '4'], ['b', '6'], ['B', '8'], ['E', '3'], ['g', '9'], ['G', '&'], ['i', '!'], ['I', '1'], ['O', '0'], ['s', '$'], ['S', '5'], ['Z', '2']];
+    var encrypt_chars_string = "";
+    for (let encrypt_chars of encrypt_chars_list) {
+        if (encrypt_chars_string.length != 0) {
+            encrypt_chars_string += ", ";
+        }
+        encrypt_chars_string += encrypt_chars[0] + "/" + encrypt_chars[1];
+    }
+
+    var encrypting_chars = false;
+    var encrypt_chars_num = 0;
+
+    function check_encrypt_chars(text) {
+        return numUnlocked != encrypt_chars_num || valid;
+    }
+
+    function unlock_encrypt_chars(text) {
+        encrypting_chars = true;
+        encrypt_chars_num = numUnlocked + 1;
+        return encrypt_chars(text);
+    }
+
+    function encrypt_chars(text) {
+        if (!encrypting_chars || cheet) {
+            return text;
+        }
+        var out = "";
+        for (let char of text) {
+            var found = false;
+            for (let encrypt_chars of encrypt_chars_list) {
+                if (char == encrypt_chars[0]) {
+                    out += encrypt_chars[1];
+                    found = true;
+                    break;
+                } else if (char == encrypt_chars[1]) {
+                    out += encrypt_chars[0];
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                out += char;
+            }
+        }
+        return out;
+    }
+
+    // #endregion
+
+    // #region     Caesar's Cipher
+
+    const encrypt_cipher_link = "<a href=\"https://en.wikipedia.org/wiki/Caesar_cipher\" target=\"_blank\" rel=\"noopener noreferrer\">Caesar's Cipher</a>"
+
+    if (cheet) {
+        var encrypt_cipher_shift = 3;
+    } else {
+        var encrypt_cipher_shift = get_random_integer(2, 13);
+    }
+    //console.log(encrypt_cipher_shift);
+
+    var encrypting_cipher = false;
+    var encrypt_cipher_num = 0;
+
+    function check_encrypt_cipher(text) {
+        return numUnlocked != encrypt_cipher_num || valid;
+    }
+
+    function unlock_encrypt_cipher(text) {
+        encrypting_cipher = true;
+        encrypt_cipher_num = numUnlocked + 1;
+        return encrypt_cipher(text);
+    }
+
+    function encrypt_cipher(text) {
+        if (!encrypting_cipher || cheet) {
+            return text;
+        }
+        var out = "";
+        for (let char of text) {
+            if (/[a-z]/.test(char)) {
+                let index = char.charCodeAt(0) - 'a'.charCodeAt(0) - encrypt_cipher_shift;
+                if (index < 0) {
+                    index += 26;
+                }
+                out += String.fromCharCode(index + 'a'.charCodeAt(0));
+            } else if (/[A-Z]/.test(char)) {
+                let index = char.charCodeAt(0) - 'A'.charCodeAt(0) - encrypt_cipher_shift;
+                if (index < 0) {
+                    index += 26;
+                }
+                out += String.fromCharCode(index + 'A'.charCodeAt(0));
+            } else {
+                out += char;
+            }
+        }
+        return out;
+    }
+
+    function decrypt_cipher(text) {
+        if (!encrypting_cipher || cheet) {
+            return text;
+        }
+        var out = "";
+        for (let char of text) {
+            if (/[a-z]/.test(char)) {
+                let index = char.charCodeAt(0) - 'a'.charCodeAt(0) + encrypt_cipher_shift;
+                if (index > 25) {
+                    index -= 26;
+                }
+                out += String.fromCharCode(index + 'a'.charCodeAt(0));
+            } else if (/[A-Z]/.test(char)) {
+                let index = char.charCodeAt(0) - 'A'.charCodeAt(0) + encrypt_cipher_shift;
+                if (index > 25) {
+                    index -= 26;
+                }
+                out += String.fromCharCode(index + 'A'.charCodeAt(0));
+            } else {
+                out += char;
+            }
+        }
+        return out;
+    }
+
+    // #endregion
+
+    // #region     Security Update
+
+    var update_num = 0;
+
+    function check_update(text) {
+        return numUnlocked != update_num || valid;
+    }
+
+    function unlock_update(text) {
+        update_num = numUnlocked + 1;
+        min_length = 12;
+        create_word_search();
+        if (!cheet) {
+            set_numbers();
+        }
+        return text;
+    }
+
+    // #endregion
+
+
+    // #region     Lists
+
+    const checks = [
+        check_length,
+        check_uppercase,
+        check_lowercase,
+        check_number,
+        check_special,
+        check_whitespace,
+        check_punctuation,
+        check_consecutive,
+        check_location_char,
+        check_unicode,
+        check_four_letter_words,
+        check_digit_sum,
+        check_recycle,
+        check_terms_conditions,
+        check_Is_and_1s,
+        check_word_search,
+        check_RPS,
+        check_bar1,
+        check_pi_digits,
+        check_vowels_consonant,
+        check_different,
+        check_encrypt_chars,
+        check_game,
+        check_find_emoji,
+        check_bar2,
+        check_pairs,
+        check_vowels,
+        check_stars,
+        check_bug,
+        check_forgot,
+        check_bar3,
+        check_pet,
+        check_digit_product,
+        check_include_length,
+        check_prime_char_num,
+        check_encrypt_cipher,
+        check_update,
+    ];
+    // https://onlinetools.com/unicode/convert-unicode-to-html
+    const ABC = "<span style=\"color: DodgerBlue;\"> &#127344;&#127345;&#127346; </span>";
+    const PLUS = "&#10133;";
+    const TIMES = "&#10006;&#65039;";
+    const EYES = "&#128064;";
+    const LOCK = "&#128274;";
+    const QUESTION_MARKS = "&#10067;&#10067;"; //&#10068;
+    // 🏋️ 💪 🦾
+    const prompts = [
+        "Your password must be at least",
+        "Your password must include an uppercase letter.",
+        "Your password must include an lowercase letter.",
+        "Your password must include a number.",
+        "Your password must include a special character.",
+        "Your password must include a whitespace character.",
+        "Your password must include at least 5 punctuation characters.",
+        "You may not have repeated consecutive characters in your password.",
+        "The " + char_location + "th character of your password must be the letter " + location_char + ".",
+        "Your password must include the unicode character with the hex code " + to_hex(unicode) + ".",
+        "The letters in your password must all spell unique four-letter words. " + ABC,
+        PLUS + " The digits in your password must add up to",
+        "Never recycle your passwords! " + RECYCLE,
+        "Do you agree to our terms and conditions?",
+        "All the '1's and 'I's in your password must appear in this pattern:",
+        "",
+        ROCK + PAPER + SCISSORS + " Your password must win at rock paper scissors.",
+        "Loading...",
+        "Your password must include the number formed by joining the",
+        "Your password must have more vowels than consonants.",
+        "Any password other than the one you have now will work.",
+        "The following pairs of characters must be swapped in your password: " + encrypt_chars_string + ".",
+        LOCK + "This application is a recreation of " + GAME_LINK + ". Check it out if you dare!",
+        "We have added 1000 emojis to your password. Find the one that is different and delete the rest!",
+        "Sending your data to third-party vendors...",
+        "Your password must not repeat pairs of consecutive characters other than letters.",
+        "All the vowels in your password must appear more than once.",
+        "Please leave a five-star review. " + STAR,
+        "Oh On! It seems like your password has a bug. We apologize for any inconvenience this may cause. As a reminder, your password must continue to meet our requirements.",
+        "Sorry, we forgot what this requirement does. " + QUESTION_MARKS,
+        "Your time is important to us. Please hold.",
+        "This is the admin's pet, Dr. Crunch. He is a hungry boy. Please add him to your password. " + pet,
+        TIMES + " The digits in your password must multiply to",
+        "Your password must include its length.",
+        "Every character in your password must appear a prime number of times.",
+        "Your password must be encrypted using " + encrypt_cipher_link + " with a left shift of " + encrypt_cipher_shift + ".",
+        "Due to a security update, we have changed our password requirements.",
+    ];
+    const hints = [
+        hint_length,
+        hint_none,
+        hint_none,
+        hint_none,
+        hint_none,
+        hint_none,
+        hint_punctuation,
+        hint_consecutive,
+        hint_none,
+        hint_none,
+        hint_four_letter_words,
+        hint_digit_sum,
+        hint_none,
+        hint_terms_conditions,
+        hint_Is_and_1s,
+        hint_word_search,
+        hint_RPS,
+        hint_bar1,
+        hint_pi_digits,
+        hint_vowels_consonant,
+        hint_none,
+        hint_none,
+        hint_none,
+        hint_find_emoji,
+        hint_bar2,
+        hint_pairs,
+        hint_vowels,
+        hint_stars,
+        hint_bug,
+        hint_forgot,
+        hint_bar3,
+        hint_none,
+        hint_digit_product,
+        hint_include_length,
+        hint_prime_char_num,
+        hint_none,
+        hint_none,
+    ];
+    const unlock = [
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_recycle,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_bar1,
+        unlock_none,
+        unlock_none,
+        unlock_different,
+        unlock_encrypt_chars,
+        unlock_none,
+        unlock_find_emoji,
+        unlock_bar2,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_bug,
+        unlock_none,
+        unlock_bar3,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_none,
+        unlock_encrypt_cipher,
+        unlock_update,
+    ];
+    const updates = [
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_recycle,
+        update_none,
+        update_none,
+        update_none,
+        update_RPS,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_find_emojis,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+        update_none,
+    ];
+    const permanent_updates = [
+        update_pet,
+        update_bug,
+    ];
+    encryptions = [
+        decrypt_cipher,
+        encrypt_chars,
+    ];
+    decryptions = [
+        encrypt_chars,
+        encrypt_cipher,
+    ];
+    const ticks = [
+        tick_pet,
+    ];
+    const old_check_values = new Array(checks.length);
+    for (let i = 0; i < old_check_values.length; i++) {
+        old_check_values[i] = false;
+    }
+    const old_hint_values = new Array(hints.length);
+    for (let i = 0; i < old_hint_values.length; i++) {
+        old_hint_values[i] = "";
+    }
+
+    // #endregion
+
+    // #region     Check
+
+    function check_password(passwordTextArea, update_selection) {
+        // https://stackoverflow.com/questions/14508707/updating-an-inputs-value-without-losing-cursor-position/14508837
+        if (update_selection) {
+            selection_start_backup = passwordTextArea.selectionStart;
+            selection_end_backup = passwordTextArea.selectionEnd;
+            selection_start = selection_start_backup;
+            selection_end = selection_end_backup;
+        }
+        //console.log(selection_start + " - " + selection_end);
+        var text = passwordTextArea.value;
+        text = encrypt(text);
+        //console.log(text);
+        /*for (let char of text) {
+            //console.log(char.charCodeAt(0));
+            //console.log(char);
+        }*/
+        //text = update_bug(text);
+        invalid = false;
+        for (let update of permanent_updates) {
+            text = update(text);
+        }
+        for (let i = 0; i < numUnlocked; i++) {
+            text = updates[i](text);
+        }
+        if (invalid) {
+            passwordTextArea.value = old_password;
+            passwordTextArea.setSelectionRange(selection_start_backup, selection_end_backup);
+            return;
+        }
+        var correct = "";
+        var incorrect = "";
+        valid = true;
+        if (numUnlocked == 0) {
+            numUnlocked = 1;
+            var updated = true;
+        } else {
+            var updated = false;
+        }
+        for (let i = 0; i < numUnlocked; i++) {
+            if (checks[i](text)) {
+                var hint = hints[i](text);
+                if (hint.charAt(0) == " ") {
+                    hint = "&nbsp;" + hint.substring(1);
+                }
+                if (hint != old_hint_values[i]) {
+                    old_hint_values[i] = hint;
+                    if (!updated) {
+                        const hint_span = document.getElementById("hint" + i);
+                        if (hint_span != null) {
+                            hint_span.innerHTML = hint;
+                        }
+                    }
+                }
+                correct = "<span class=\"hint\"><div style=\"display: inline;\"> &#x2714; Rule #" + (i + 1) + ": " + prompts[i] + "</div><div id=\"hint" + i + "\" style=\"display: inline;\">" + hint + "</div></span><br>" + correct;
+                if (!old_check_values[i]) {
+                    updated = true;
+                    old_check_values[i] = true;
+                }
+                if (valid && i == numUnlocked - 1 && numUnlocked < checks.length) {
+                    //if (unlock[numUnlocked] != unlock_none) {
+                    text = unlock[numUnlocked](text);
+                    i = -1;
+                    correct = "";
+                    incorrect = "";
+                    //}
+                    numUnlocked++;
+                }
+            } else {
+                var hint = hints[i](text);
+                if (hint.charAt(0) == " ") {
+                    hint = "&nbsp;" + hint.substring(1);
+                }
+                if (hint != old_hint_values[i]) {
+                    old_hint_values[i] = hint;
+                    if (!updated) {
+                        const hint_span = document.getElementById("hint" + i);
+                        if (hint_span != null) {
+                            hint_span.innerHTML = hint;
+                        }
+                    }
+                }
+                incorrect = "<span class=\"hint\"><div style=\"display: inline;\"> &#x2718; Rule #" + (i + 1) + ": " + prompts[i] + "</div><div id=\"hint" + i + "\" style=\"display: inline;\">" + hint + "</div></span><br>" + incorrect;
+                valid = false;
+                if (old_check_values[i]) {
+                    updated = true;
+                    old_check_values[i] = false;
+                }
+            }
+        }
+        text = decrypt(text);
+        passwordTextArea.value = text;
+        old_password = text;
+        passwordTextArea.setSelectionRange(selection_start, selection_end);
+        if (!updated) {
+            return;
+        }
+        win = "";
+        if (valid && !cheet) {
+            passwordTextArea.readOnly = true;
+            won = true;
+            win = "<p> Congratulations! You Have Chosen a Valid Password </p>";
+            // https://www.geeksforgeeks.org/how-to-change-favicon-dynamically/
+            document.getElementById("favicon").setAttribute("href", "data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔓</text></svg>");
+        }
+        const promptsDiv = document.getElementById("prompts");
+        promptsDiv.innerHTML = win + incorrect + correct;
+    }
+
+    // #endregion
+
+    // #region     Tick
+
+    function tick() {
+        if (numUnlocked > 0 && !won) {
+            const passwordTextArea = document.getElementById("password");
+            selection_start_backup = passwordTextArea.selectionStart;
+            selection_end_backup = passwordTextArea.selectionEnd;
+            selection_start = selection_start_backup;
+            selection_end = selection_end_backup;
+            var old_text = passwordTextArea.value;
+            var text = old_text;
+            for (let t of ticks) {
+                text = t(text);
+            }
+            if (text != old_text) {
+                passwordTextArea.value = text;
+                check_password(passwordTextArea, false);
+            }
+        }
+    }
+
+    setInterval(tick, 10000);
+
+    // #endregion
+
+    if (cheet) {
+        let p = "✂️🪳✂️eYES🪳quIt🪳aqua.YetI.AIrY.IdEA.rIdS.1.2.3.4.5.6⭐1⭐2⭐4⭐ 1:1§1 563:§⭐.";
+        document.body.innerHTML += "<p> " + p + " </p>";
+        encrypting_chars = true;
+        document.body.innerHTML += "<p> " + encrypt_chars(p) + " </p>";
+        encrypting_cipher = true;
+        document.body.innerHTML += "<p> " + encrypt_cipher(encrypt_chars(p)) + " </p>";
+        encrypting_cipher = false;
+        encrypting_chars = false;
+    }
+
+
+    // https://stackoverflow.com/questions/7091538/is-it-possible-to-disable-ctrl-f-of-find-in-page
+
+    window.addEventListener("keydown",function (e) {
+        if (e.keyCode === 114 || (e.ctrlKey && e.keyCode === 70)) { 
+            e.preventDefault();
+        }
+    });
+
+    if (!cheet) {
+        window.onbeforeunload = function(e) {
+            if(!e) e = window.event;
+            e.cancelBubble = true;
+            e.returnValue = 'Are you sure you want to leave? Your progress will not be saved.';
+
+            if(e.stopPropagation) {
+                e.stopPropagation();
+                e.preventDefault();
+            }
+        };
+    }
+
+    //fromCodePoint
+    // https://emojikeyboard.org/
+    // https://emojis.wiki/all-emojis
+    // https://word-lists.com/word-lists/100-most-common-4-letter-words/
+</script>
+
+<h1>Please Choose A Password:</h1>
+<textarea oninput="check_password(this, true)" id="password" rows="4" cols="70" maxlength="10000" placeholder="Type Your Password Here..." autofocus spellcheck="false"></textarea>
+
+<div id="prompts"></div>
+<br>
+
+</body>
+</html>
